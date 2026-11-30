@@ -1,0 +1,5 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/patarabi/test.choicemarriage.com/
+    - /bin/echo "Deployment completed"
