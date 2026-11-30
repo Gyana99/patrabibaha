@@ -1,0 +1,139 @@
+<div class="container">
+  <div>
+    <label for="search1">Search User (USER ID/PHONE NO/NAME):</label>
+    <br>
+    <input type="text" id="search1" [formControl]="searchControl1"  style="width: 100%;">
+    <br>
+    <label for="imageType">User:</label>
+    <select id="imageType" [(ngModel)]="User_id">
+      <option value="" hidden>select</option>
+      <option *ngFor="let data of filteredOptions1" [value]="data.user_id">{{ data.user_full_name }}</option>
+    </select>
+  </div>
+  <div>
+    <label for="imh">ID Proof:</label>
+    <input type="file" (change)="onFileSelected($event)" accept="image/*" id="imh">
+  </div>
+  <div class="submitBtn" (click)="addimg()">Submit</div>
+</div>
+<div class="outline">
+
+  <div class="commen">
+    <button [style]="{ 'background-color': '#FF1A0A', 'color': '#FFFFFF' }" type="button" class="btn"
+      (click)="deletedata()">
+      <i class="fas fa-trash-alt"></i> Delete
+    </button>
+  </div>
+  <div class="commen">
+    <button type="button" [style]="{ 'background-color': '#009788', 'color': '#FFFFFF' }" class="btn"
+      (click)="publishuser()">
+      <i class="fas fa-upload"></i> Publish
+    </button>
+  </div>
+  <div class="commen">
+    <button type="button" [style]="{ 'background-color': '#F47F16', 'color': '#FFFFFF' }" class="btn"
+      (click)="unpublishuser()">
+      <i class="fas fa-download"></i> Unpublish
+    </button>
+  </div>
+</div>
+<div class="row">
+  <div class="col-xl-12 order-lg-1 order-xl-1">
+    <div class="table-holder kt-portlet kt-portlet--height-fluid  ">
+      <div class="table-caption-holder">
+        <div class="dropdown-container">
+          <select id="dropdown" (change)="changepaginetdata($event)">
+            <option *ngFor="let option of options" [value]="option">{{ option }}</option>
+          </select>
+        </div>
+
+        <div class="kt-portlet__head-toolbar">
+
+
+          <app-search (getSerachText)="getSearchText($event)" [search_btn]="true" [fillter_btn]="false"
+            (clickSearch)="search($event)" (clickFillter)="fillter($event)"></app-search>
+        </div>
+      </div>
+      <div class="table-content-holder kt-portlet__body kt-portlet__body--fit ps ps--active-y" id="grid_scroll_body"
+        style="max-height: 100vh; position: relative;">
+        <div class="inbox-body inbox-body-table">
+          <div class="table-scroll">
+            <table class="custom-table table  table-bordered table-striped">
+              <thead class="flip-content">
+                <tr>
+                  <th style="cursor: pointer; width:5%" title="Select Member">
+                    <input type="checkbox" name="" id="all" (change)="checkAll($event)">
+                  </th>
+                  <th style="cursor: pointer; width:1%">#SI</th>
+                  <th style="cursor: pointer; width:25%" title="Profile ID">
+                    Profile ID </th>
+                  <th style="cursor: pointer; width:25%" title="Created At">
+                    Image
+                  </th>
+                  <th style="cursor: pointer; width:10%" title="Action">Action
+                  </th>
+
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container
+                  *ngFor="let data of tableData | fillter:['user_full_name','user_ID','user_email','user_phone_no']:filterText ; index as i">
+                  <tr [ngClass]="{'light-green-background': data.status == 1}">
+                    <td class="text-center">
+                      <input type="checkbox" class="check" [value]="data?.id" (change)="getId(data?.id,$event)" name=""
+                        id="">
+                    </td>
+                    <td>{{ i+1 }}</td>
+                    <td [title]="data?.user_ID">
+                      <div> {{data?.user_ID}} </div>
+                    </td>
+
+                    <td>
+                      <img [src]="imageurl + data.ID_image" [alt]="data?.user_ID" style="width: 200px; height: 200px;">
+                    </td>
+                    <td>
+
+                      <!-- <button class="btn btn-outline-primary btn-sm me-2" title="View" (click)="update(data.user_ID)">
+                        <i class="fas fa-eye"></i> Approved
+                      </button> -->
+
+
+
+
+                      <button *ngIf="data.status == 0" class="btn btn-outline-primary btn-sm me-2" title="View" (click)="update(data.user_ID)">
+                        <i class="fas fa-eye"></i> Pending
+                      </button>
+                      <button *ngIf="data.status == 1" class="btn btn-outline-primary btn-sm me-2" title="View" (click)="update(data.user_ID)">
+                        <i class="fas fa-eye"></i> Approved
+                      </button>
+                      <button class="btn btn-outline-primary btn-sm me-2" title="View"
+                      (click)="edit(data.user_ID)">
+                      <i class="fas fa-eye"></i> Edit
+                    </button>
+                    </td>
+                  </tr>
+                </ng-container>
+
+
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+      </div>
+      <div class="table-footer-holder">
+        <div>
+          <ngb-pagination [collectionSize]="collectionSize" [(page)]="page" [maxSize]="10" [rotate]="false"
+            [ellipses]="false" [boundaryLinks]="false" class="" (pageChange)="onpageChnage()"></ngb-pagination>
+        </div>
+        <div>
+          <span style="white-space: nowrap; padding-right: 20px;font-weight: bold;">Showing Record's
+            {{offset}} to {{totalFetchrecord}} of
+            {{totalDataCount}}</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>

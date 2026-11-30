@@ -1,0 +1,194 @@
+<div class="" *ngIf="false">
+    <div class="table-holder">
+        <div class="caption-header">
+            <div class="caption-item">
+                <i class="fa-solid fa-chart-simple me-2 text-primary fs-5"></i>
+                <span class="fs-5">Showing of results</span>
+                <!-- countryalldata.length {{}} -->
+                <!-- {{countryalldata.length}}  -->
+
+            </div>
+            <!-- Search Start -->
+            <div class="search">
+                <input type="text" [(ngModel)]="filterText" placeholder="Filter by any column" />
+                <div class="symbol">
+                    <svg class="cloud">
+                        <use xlink:href="#cloud" />
+                    </svg>
+                    <svg class="lens">
+                        <use xlink:href="#lens" />
+                    </svg>
+                </div>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+                <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 35 35" id="cloud">
+                    <path d="M31.714,25.543c3.335-2.17,4.27-6.612,2.084-9.922c-1.247-1.884-3.31-3.077-5.575-3.223h-0.021
+                  C27.148,6.68,21.624,2.89,15.862,3.931c-3.308,0.597-6.134,2.715-7.618,5.708c-4.763,0.2-8.46,4.194-8.257,8.919
+                  c0.202,4.726,4.227,8.392,8.991,8.192h4.873h13.934C27.784,26.751,30.252,26.54,31.714,25.543z" />
+                </symbol>
+                <symbol xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" id="lens">
+                    <path d="M15.656,13.692l-3.257-3.229c2.087-3.079,1.261-7.252-1.845-9.321c-3.106-2.068-7.315-1.25-9.402,1.83
+                  s-1.261,7.252,1.845,9.32c1.123,0.748,2.446,1.146,3.799,1.142c1.273-0.016,2.515-0.39,3.583-1.076l3.257,3.229
+                  c0.531,0.541,1.404,0.553,1.95,0.025c0.009-0.008,0.018-0.017,0.026-0.025C16.112,15.059,16.131,14.242,15.656,13.692z M2.845,6.631
+                  c0.023-2.188,1.832-3.942,4.039-3.918c2.206,0.024,3.976,1.816,3.951,4.004c-0.023,2.171-1.805,3.918-3.995,3.918
+                  C4.622,10.623,2.833,8.831,2.845,6.631L2.845,6.631z" />
+                </symbol>
+            </svg>
+            <!-- Search End -->
+        </div>
+        <div class="mt-3 data-view-container">
+            <table class="table ">
+                <thead class="table-header">
+
+                    <tr>
+                        <th>#IS</th>
+                        <th>Plan ID</th>
+                        <th>Name</th>
+                        <th>Plan Type</th>
+                        <th>Amount</th>
+                        <th>Currency</th>
+                        <th>Discont</th>
+                        <th>Plan Validity</th>
+                        <th>Action</th>
+                        <!-- <th>Message Count</th>
+                            <th>Chat Count</th>
+                            <th>Photo Count</th>
+                            <th>Other Count</th>
+                            <th>Created Date</th>
+                            -->
+                    </tr>
+
+                </thead>
+                <tbody class="table-body table-striped">
+                    <ng-container
+                        *ngFor="let data of finaldata | fillter : ['membership_plan_name','membership_plan_type','membership_plan_amount','membership_plan_currency'] :filterText ; index as i">
+                        <tr [class]="data.membership_plan_default == 1 ? 'bg-success' : ''">
+                            <td>{{ i+1 }}</td>
+                            <td><a (click)="edite(data.Id)" href="javascript:void(0);">{{ data.membership_plan_id }}</a>
+                            </td>
+                            <td>{{ data.membership_plan_name }}</td>
+                            <td>{{ data.membership_plan_type }}</td>
+                            <td>{{ data.membership_plan_amount | currency:'INR' }}</td>
+                            <td>{{ data.membership_plan_currency }}</td>
+                            <td>{{ data.membership_plan_dicount }}%</td>
+                            <td>{{ data.membership_plan_validity_date }} days</td>
+                            <!-- <td>{{ data.membership_plan_of_send_message }}</td>
+                            <td>{{ data.membership_plan_chating }}</td>
+                            <td>{{ data.membership_plan_no_of_photo }}</td>
+                            <td>{{ data.membership_plan_show_contact_number_other }}</td>
+                            <td>{{ data.membership_plan_created_date_time }}</td> -->
+                            <td>
+                                <button type="button" class="btn btn-outline-warning btn-fw me-2 w-5"
+                                    (click)="view(data.membership_plan_id)">view</button>
+                                <button type="button"
+                                    [class]="data.membership_plan_status == 1 ?'btn btn-outline-warning btn-fw me-2 w-5':'btn btn-outline-danger btn-fw me-2 w-5'"
+                                    (click)="publish(data.Id,data.membership_plan_status)">{{ data.membership_plan_status == 1 ? 'Unpublish':'Publish' }}</button>
+                            </td>
+                        </tr>
+                    </ng-container>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<div class="row">
+  <div class="col-xl-12 order-lg-1 order-xl-1">
+    <div class="table-holder kt-portlet kt-portlet--height-fluid  ">
+      <div class="table-caption-holder">
+        <div class="dropdown-container">
+          <select id="dropdown" (change)="changepaginetdata($event)">
+            <option *ngFor="let option of options" [value]="option">{{ option }}</option>
+          </select>
+        </div>
+
+        <div class="kt-portlet__head-toolbar">
+
+
+          <app-search (getSerachText)="getSearchText($event)" [search_btn]="true" [fillter_btn]="false"
+            (clickSearch)="search($event)" (clickFillter)="fillter($event)"></app-search>
+        </div>
+      </div>
+      <div class="table-content-holder kt-portlet__body kt-portlet__body--fit ps ps--active-y" id="grid_scroll_body"
+        style="max-height: 100vh; position: relative;">
+        <div class="inbox-body inbox-body-table">
+          <div class="table-scroll">
+            <table class="custom-table table  table-bordered table-striped">
+              <thead class="flip-content">
+                <tr>
+                  <!-- <th style="cursor: pointer; width:5%" title="Select Member">
+                    <input type="checkbox" name="" id="all" (change)="checkAll($event)">
+                  </th> -->
+
+                  <tr>
+                    <th  style="cursor: pointer;width:10%">#IS</th>
+                    <th style="cursor: pointer; width:25%">Plan ID</th>
+                    <th style="cursor: pointer; width:25%">Name</th>
+                    <th style="cursor: pointer; width:25%">Plan Type</th>
+                    <th style="cursor: pointer; width:25%">Amount</th>
+                    <th style="cursor: pointer; width:25%">Currency</th>
+                    <th style="cursor: pointer; width:25%">Discont</th>
+                    <th style="cursor: pointer; width:25%">Plan Validity</th>
+                    <th style="cursor: pointer; width:25%">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container
+                  *ngFor="let data of tableData | fillter:['membership_plan_id','membership_plan_type','membership_plan_name']:filterText ; index as i">
+                  <tr>
+                    <!-- <td class="text-center">
+                      <input type="checkbox" class="check" [value]="data?.user_id" (change)="getId(data?.Id,$event)"
+                        name="" id="">
+                    </td> -->
+
+                    <tr [class]="data.membership_plan_default == 1 ? 'bg-success' : ''">
+                      <td>{{ i+1 }}</td>
+                      <td>
+                        <div>
+                        <a (click)="edite(data.Id)" href="javascript:void(0);">{{ data.membership_plan_id }}
+                        </a>
+                      </div>
+                      </td>
+                      <td><div>{{ data.membership_plan_name }}</div></td>
+                      <td><div>{{ data.membership_plan_type }}</div></td>
+                      <td><div>{{ data.membership_plan_amount | currency:'INR' }}</div></td>
+                      <td><div>{{ data.membership_plan_currency }}</div></td>
+                      <td><div>{{ data.membership_plan_dicount }}%</div></td>
+                      <td><div>{{ data.membership_plan_validity_date }} days</div></td>
+                      <td>
+                          <button type="button" class="btn btn-outline-primary btn-sm"
+                              (click)="view(data.membership_plan_id)">view</button>
+                          <button type="button"
+                              [class]="data.membership_plan_status == 1 ?'btn btn-outline-warning btn-sm':'btn btn-outline-danger btn-sm'"
+                              (click)="publish(data.Id,data.membership_plan_status)">{{ data.membership_plan_status == 1 ? 'Unpublish':'Publish' }}</button>
+                      </td>
+                  </tr>
+                </ng-container>
+
+
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+      </div>
+      <div class="table-footer-holder">
+        <div>
+          <ngb-pagination [collectionSize]="collectionSize" [(page)]="page" [maxSize]="10" [rotate]="false"
+            [ellipses]="false" [boundaryLinks]="false" class="" (pageChange)="onpageChnage()"></ngb-pagination>
+        </div>
+        <div>
+          <span style="white-space: nowrap; padding-right: 20px;font-weight: bold;">Showing Record's
+            {{offset}} to {{totalFetchrecord}} of
+            {{totalDataCount}}</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
