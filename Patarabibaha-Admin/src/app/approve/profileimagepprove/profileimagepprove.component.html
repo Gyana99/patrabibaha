@@ -1,0 +1,123 @@
+<div class="row">
+  <div class="col-xl-12 order-lg-1 order-xl-1">
+    <div class="table-holder kt-portlet kt-portlet--height-fluid  ">
+      <div class="table-caption-holder">
+        <div class="dropdown-container">
+          <select id="dropdown" (change)="changepaginetdata($event)">
+            <option *ngFor="let option of options" [value]="option">{{ option }}</option>
+          </select>
+        </div>
+
+        <div class="kt-portlet__head-toolbar">
+
+
+          <app-search (getSerachText)="getSearchText($event)" [search_btn]="true" [fillter_btn]="false"
+            (clickSearch)="search($event)" (clickFillter)="fillter($event)"></app-search>
+        </div>
+      </div>
+      <div class="table-content-holder kt-portlet__body kt-portlet__body--fit ps ps--active-y" id="grid_scroll_body"
+        style="max-height: 75vh; position: relative;">
+        <div class="inbox-body inbox-body-table">
+          <div class="table-scroll">
+            <table class="custom-table table  table-bordered table-striped">
+              <thead class="flip-content">
+                <tr>
+                  <th style="cursor: pointer; width:1%">#SI</th>
+                  <th style="cursor: pointer; width:25%" title="Profile ID">
+                    Profile ID </th>
+                  <th style="cursor: pointer; width:25%" title="Profile ID">
+                    Name </th>
+
+                  <th style="cursor: pointer; width:25%" title="Profile ID">
+                    Email </th>
+                  <!-- <th style="cursor: pointer; width:25%" title="Created At">
+                      Image
+                    </th> -->
+                  <th style="cursor: pointer; width:25%" title="Profile ID">
+                    Phone No </th>
+                  <th style="cursor: pointer; width:25%" title="Profile ID">
+                    Gender </th>
+                  <th style="cursor: pointer; width:25%" title="Created At">
+                    Created At
+                  </th>
+                  <th>
+                    Status
+                  </th>
+                  <th style="cursor: pointer; width:10%" title="Action">Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container
+                  *ngFor="let data of tableData | fillter:['user_full_name','user_gender','user_ID','user_email','user_phone_no']:filterText ; index as i">
+                  <tr>
+                    <td>{{ i+1 }}</td>
+                    <!-- <td [title]="data?.user_id" >
+                      <div> {{data?.user_ID}} </div>
+                    </td>
+
+                    <td>
+                      {{ data?.user_profile_images }}
+                    </td>-->
+                    <td [title]="data?.user_id">
+                      <div> {{data?.user_id}} </div>
+                    </td>
+
+                    <td [title]="data?.user_full_name">
+                      <div> {{data?.user_full_name}} </div>
+                    </td>
+
+                    <td [title]="data?.user_email">
+                      <div> {{data?.user_email}} </div>
+                    </td>
+                    <td [title]="data?.user_phone_no">
+                      <div> {{data?.user_phone_no}} </div>
+                    </td>
+                    <td [title]="data?.user_gender">
+                      <div> {{data?.user_gender}} </div>
+                    </td>
+
+                    <td>
+                      {{ data?.user_creation_date_time }}
+                    </td>
+                    <td title="status">
+                      <div class="btn btn-bold btn-sm btn-font-sm btn-label-success dueLabel"
+                        *ngIf="data.user_all_table_complited == 1 "> Complited
+                      </div>
+                      <div class="btn btn-bold btn-sm btn-font-sm btn-label-danger dueLabel"
+                        *ngIf="data.user_all_table_complited == 0"> Not Complited
+                      </div>
+                    </td>
+                    <td>
+
+                      <button class="btn btn-outline-primary btn-sm me-2" title="View"
+                        (click)="update(data.user_ID,data.user_feature_images)">
+                        <i class="fas fa-eye"></i> View
+                      </button>
+                    </td>
+                  </tr>
+                </ng-container>
+
+
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+      </div>
+      <div class="table-footer-holder">
+        <div>
+          <ngb-pagination [collectionSize]="collectionSize" [(page)]="page" [maxSize]="10" [rotate]="false"
+            [ellipses]="false" [boundaryLinks]="false" class="" (pageChange)="onpageChnage()"></ngb-pagination>
+        </div>
+        <div>
+          <span style="white-space: nowrap; padding-right: 20px;font-weight: bold;">Showing Record's
+            {{offset}} to {{totalFetchrecord}} of
+            {{totalDataCount}}</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
