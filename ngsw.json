@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796142992349,
+  "timestamp": 1796179293197,
   "index": "/index.html",
   "assetGroups": [
     {
@@ -12,14 +12,13 @@
       },
       "urls": [
         "/15.dadbacfd7c649120.js",
-        "/286.aa1f6c9b5037bf9a.js",
         "/favicon.ico",
         "/index.html",
-        "/main.a98194398cc2165d.js",
+        "/main.405f38dd9371f259.js",
         "/polyfills.b1d733845a2ce4b0.js",
-        "/runtime.a1c73f2e594a3bc2.js",
+        "/runtime.a4ac5653a4c7f80f.js",
         "/scripts.b7cebc1258dbcca8.js",
-        "/styles.949c7b963f7bd600.css"
+        "/styles.1ff75c02f7801ac6.css"
       ],
       "patterns": []
     },
@@ -239,6 +238,10 @@
         "/assets/img/brand/large.png",
         "/assets/img/brand/patarabibaha-logo.png",
         "/assets/img/brand/white.png",
+        "/assets/img/hero-slides/wedding-couple-1920.jpg",
+        "/assets/img/hero-slides/wedding-couple-960.jpg",
+        "/assets/img/hero-slides/wedding-hands-1920.jpg",
+        "/assets/img/hero-slides/wedding-hands-960.jpg",
         "/assets/img/hero.jpg",
         "/assets/img/hero1.jpg",
         "/assets/img/icons/checkmark.png",
@@ -301,7 +304,6 @@
   ],
   "hashTable": {
     "/15.dadbacfd7c649120.js": "f0c3ad99eb893f8dcde38484ed2bf7f9cf559911",
-    "/286.aa1f6c9b5037bf9a.js": "42f557154e29ac7744d9763771bf927f81bfc7df",
     "/assets/css/chat.css": "678a6ca3f09f3ec909f4680e6c91802a6f7b75b2",
     "/assets/css/home.css": "771f958f3f3e7b23ce4d8c93ca445831f8a8b9d5",
     "/assets/images/View-profile/add.png": "d53ca4f145296ec0971213d3ed0fd071fc67f17a",
@@ -510,6 +512,10 @@
     "/assets/img/brand/large.png": "889dfa4e6821094eefaec3fe10d8d21afcc33555",
     "/assets/img/brand/patarabibaha-logo.png": "1bac03ba3c8d06f6acd14287bcaf178b175d99e8",
     "/assets/img/brand/white.png": "b155f2df2fd5181c5ca0df3a171d200105abd163",
+    "/assets/img/hero-slides/wedding-couple-1920.jpg": "120430d79d365529e21bf0755c90a388a1dfac39",
+    "/assets/img/hero-slides/wedding-couple-960.jpg": "2ccff142e09fb5284f5484565ed6e3951c729e2b",
+    "/assets/img/hero-slides/wedding-hands-1920.jpg": "56c6595c436a01ce055c18c5a736c3d8c534cf9b",
+    "/assets/img/hero-slides/wedding-hands-960.jpg": "b9e0f6e24974a2f904049d371b996c140349c6e9",
     "/assets/img/hero.jpg": "80c773d35c241df582c76b60e1a84a82538f0974",
     "/assets/img/hero1.jpg": "07de0127143b8c8eab804e59866ea95fe68e7dd4",
     "/assets/img/icons/checkmark.png": "c8fb29176e77687da357ae00644ef74e56d77e81",
@@ -551,12 +557,12 @@
     "/assets/json/CountryCodes.json": "7a121ceb74fb01a13a5698462b9aa856307e2379",
     "/assets/payment.jpg": "e21307708f6f4a61ba1427bddf2060b4c20873bf",
     "/favicon.ico": "0edd9824fd313e09592ccab655b74e0e66734519",
-    "/index.html": "4d1421efcb2b2fd0392499bba5c81bcde77fb912",
-    "/main.a98194398cc2165d.js": "e0f5933e0af1363137771db76bc1810573587be4",
+    "/index.html": "09cfd0b65b1e15daa70a798dedadcda7ef6603ed",
+    "/main.405f38dd9371f259.js": "9282ffe5b33e19cd03fab5605fcf6b0a0684f8da",
     "/polyfills.b1d733845a2ce4b0.js": "ed7309180e3ad32a52fe4812eeb3358ec1f70fed",
-    "/runtime.a1c73f2e594a3bc2.js": "1ca1ce13080e276f6290de95423ccea8f636547f",
+    "/runtime.a4ac5653a4c7f80f.js": "3801b36472ebcd4a9310543d355ba14861ca34c8",
     "/scripts.b7cebc1258dbcca8.js": "81c428b7b33ef85659fc075e18aa4c3545992f8d",
-    "/styles.949c7b963f7bd600.css": "7eb62ef5080ebe18607cd2506b4615d47078b806"
+    "/styles.1ff75c02f7801ac6.css": "fba1a8f2a752176186000fee8b51a11c5dee71a3"
   },
   "navigationUrls": [
     {
