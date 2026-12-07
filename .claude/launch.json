@@ -4,8 +4,12 @@
     {
       "name": "patarabibaha-web",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "cd Patarabibaha && set NG_CLI_ANALYTICS=false&& node node_modules/@angular/cli/bin/ng.js serve --port 4310"],
-      "port": 4310, "autoPort": false
+      "runtimeArgs": [
+        "/c",
+        "cd Patarabibaha && set NG_CLI_ANALYTICS=false&& node node_modules/@angular/cli/bin/ng.js serve --port 4310"
+      ],
+      "port": 4310,
+      "autoPort": false
     }
   ]
 }
