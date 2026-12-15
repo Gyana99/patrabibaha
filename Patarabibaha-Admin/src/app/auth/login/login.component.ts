@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Title, Meta } from '@angular/platform-browser';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { AuthService } from '../auth.service';
+import { LogoService } from 'src/app/services/logo.service';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from 'src/environments/environment';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
@@ -33,7 +34,8 @@ export class LoginComponent implements OnInit {
     private _auth: AuthService,
     private _router: Router,
     private alert: ToastrService,
-    private api: ApiParameterScript
+    private api: ApiParameterScript,
+    public logo: LogoService
   ) { }
 
   ngOnInit(): void {
@@ -113,6 +115,13 @@ export class LoginComponent implements OnInit {
 
           this.blockUI.stop()
           console.log("err", err);
+          if (err.status === 0) {
+            this.alert.error('Cannot reach the server. Please try again.')
+          } else if (err.status === 401) {
+            this.alert.error('Invalid User ID or password')
+          } else {
+            this.alert.error(err.error?.message || 'Login failed. Please try again.')
+          }
 
 
         })

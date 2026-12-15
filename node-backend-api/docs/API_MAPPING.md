@@ -30,7 +30,7 @@ These look like bugs but the Angular apps receive them today, so they are reprod
 
 - `/filterData` always returns 500, because of an SQL syntax error in the PHP.
 - `/Perfect_Match` always returns "No Match Found".
-- `/recommend_matches` and `/premium_matches` return 500 when income preferences are set. The PHP code uses the wrong column name.
+- `/recommend_matches` and `/premium_matches`: the PHP income-column bug (500) is fixed in Node. Empty preference lists are ignored, and a member without saved preferences gets "No Match Found".
 - `/insertData` returns 404, because the controller method does not exist.
 - `/sendEmail` returns 500, because its mail view is missing. Node sends nothing.
 - `/contactViewOveralCalculation` returns 500 when both ids are sent.

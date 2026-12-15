@@ -146,6 +146,13 @@ describe('registration, login and profile', () => {
       .attach('file', PNG, 'me.png');
     expect(r.body).toMatchObject({ success: true, message: 'File Uploaded Successfully', data: { user_ID: profileId } });
     expect(r.body.data.user_profile_images).toMatch(/^[0-9a-f]{32}\.jpg$/);
+    const name = r.body.data.user_profile_images;
+    expect(r.body.file_url).toMatch(new RegExp(`/storage/${name}$`));
+    expect(r.body.file_path).toBeUndefined(); // server paths are for admins only
+    const byAdmin = await request(app).post('/upload').set('Authorization', `Bearer ${adminToken}`).field('q', profileId)
+      .attach('file', PNG, 'me.png');
+    expect(byAdmin.body.folder).toBe(path.resolve(config.uploads.path));
+    expect(fs.existsSync(byAdmin.body.file_path)).toBe(true);
   });
 
   test('private upload folders need a token', async () => {

@@ -18,7 +18,7 @@ const { isAdmin } = require('../middleware/jwtAuth');
 
 async function settings(req, res) {
   const queries = {
-    logoList: 'SELECT * FROM logo_table WHERE status=1',
+    logoList: 'SELECT * FROM logo_table WHERE status=1 ORDER BY id DESC',
     socialMediaList: 'SELECT * FROM social_media_links',
     bannerImageList: 'SELECT * FROM banner_image WHERE status=1',
     homePageContent: 'SELECT * FROM homepage_content',
