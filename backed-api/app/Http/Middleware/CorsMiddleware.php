@@ -14,7 +14,9 @@ class CorsMiddleware
             'http://localhost:52418',
             'http://localhost:54225',
             'http://localhost:64590',
-            'http://localhost:60845'
+            'http://localhost:60845',
+            'http://localhost:52308',
+            'http://localhost:65278'
         ];
 
         $origin = $request->header('Origin');
