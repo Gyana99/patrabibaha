@@ -9,6 +9,9 @@ const php = require('../utils/php');
 const { HttpError } = require('../utils/httpError');
 const { send } = require('../utils/response');
 const { need, opt, rawObj } = require('../helpers/input');
+const config = require('../config/environment');
+const logger = require('../utils/logger');
+const { isAdmin } = require('../middleware/jwtAuth');
 
 /** `$data->x ?? default` on json_decode(php://input) (null data -> default). */
 function field(data, key, fallback) {
@@ -203,7 +206,11 @@ function isImage(buf) {
   return Buffer.isBuffer(buf) && IMAGE_SIGNATURES.some((sig) => sig.every((b, i) => buf[i] === b));
 }
 
-/** /upload (multipart "file", profile id in "q"). Saved as <md5>.jpg in the upload root, as before. */
+/**
+ * /upload (multipart "file", profile id in "q"). Saved as <md5>.jpg in the upload root, as before.
+ * The response also says where the photo is: `file_url` for everyone, and the real server folder
+ * (`folder`, `file_path`) for admin tokens only, so members never see the server's directory layout.
+ */
 async function uploadImage(req, res) {
   const file = req.file;
   if (!file) return send(res, { success: false, message: 'No file uploaded' });
@@ -217,7 +224,11 @@ async function uploadImage(req, res) {
   await db.query('INSERT INTO user_profile_images (completed, user_ID, user_feature_images, user_profile_images) VALUES (1, ?, ?, ?)', [
     profileId, generated, generated,
   ]);
-  return send(res, { success: true, message: 'File Uploaded Successfully', data: row });
+  const filePath = storage.safePath('.', generated);
+  logger.info(`Profile photo saved: ${filePath}`);
+  const location = { file_url: `${config.appUrl.replace(/\/+$/, '')}/storage/${generated}` };
+  if (isAdmin(req)) Object.assign(location, { folder: storage.safePath('.'), file_path: filePath });
+  return send(res, { success: true, message: 'File Uploaded Successfully', data: row, ...location });
 }
 
 async function defaultPlan() {

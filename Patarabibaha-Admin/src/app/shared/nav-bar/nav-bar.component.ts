@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Inject, OnInit, Output } from '@angular/core';
 import { AuthService } from 'src/app/auth/auth.service';
+import { LogoService } from 'src/app/services/logo.service';
 import { DOCUMENT } from '@angular/common';
 import { AppService } from 'src/app/services/app.service';
 import * as _ from 'lodash';
@@ -35,6 +36,7 @@ export class NavBarComponent implements OnInit {
   filteredItems: any[]
   actualSerchItem:any[]=[]
   constructor(
+    public logo: LogoService,
     private auth: AuthService,
     private app: AppService,
     private ApiParameter: ApiParameterScript,

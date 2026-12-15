@@ -2,10 +2,11 @@
   [ngClass]="!isSidenavCoolapedForSmallScreen?'active':''">
   <div class="text-center sidebar-brand-wrapper d-none d-lg-flex align-items-center justify-content-center fixed-top"
     style="background-color: #ffffff;">
-    <a class="sidebar-brand brand-logo " routerLink="/"><span class="fw-bold"
-        style="font-weight: bold !important;">Patarbibaha</span></a>
-    <a class="sidebar-brand brand-logo-mini" routerLink="/"><span class="fw-bold"
-        style="font-weight: bold !important;">P</span></a>
+    <a class="sidebar-brand brand-logo " routerLink="/"><img *ngIf="logo.logoUrl$ | async as logoUrl" [src]="logoUrl" (error)="logo.useFallback($event)" alt="Patarabibaha"
+        style="width: auto; height: 40px; max-width: 100%; object-fit: contain;" /> <span class="fw-bold"
+        style="font-weight: bold !important;">Patarabibaha</span></a>
+    <a class="sidebar-brand brand-logo-mini" routerLink="/"><img *ngIf="logo.logoUrl$ | async as logoUrl" [src]="logoUrl" (error)="logo.useFallback($event)" alt="Patarabibaha"
+        style="width: auto; height: 40px; max-width: 100%; object-fit: contain;" /></a>
   </div>
 
   <ul class="nav" id="sidescollBar">

@@ -100,7 +100,7 @@ Routes: **113** migrated / 113 total · tested: **98** · not tested: **15** · 
 | Uploads | POST /bannerUplode | POST /bannerUplode | POST | Migrated | Not tested | Expected identical (not verified) | — |
 | Matches | POST /cast_matches | POST /cast_matches | POST | Migrated | Tested (Parity 8/8) | Verified identical | — |
 | Generic data | POST /coloumUpdated | POST /coloumUpdated | POST | Migrated | Tested (Jest) | Compatible for Angular apps (hardened) | Admin token required |
-| Matches | POST /premium_matches | POST /premium_matches | POST | Migrated | Tested (Parity 8/8) | Verified identical | Legacy income-column bug -> 500 when income prefs set (unchanged) |
+| Matches | POST /premium_matches | POST /premium_matches | POST | Migrated | Tested (Parity 8/8) | Verified identical | Legacy income-column bug fixed in Node |
 | Lookups / CMS / app | POST /getLoginCount | POST /getLoginCount | POST | Migrated | Tested (Parity 1/1) | Verified identical | — |
 | Lookups / CMS / app | POST /getLikeCount | POST /getLikeCount | POST | Migrated | Tested (Parity 1/1, Jest) | Verified identical | — |
 | Auth | POST /secondPass | POST /secondPass | POST | Migrated | Tested (Jest) | Verified identical | — |
@@ -121,7 +121,7 @@ Routes: **113** migrated / 113 total · tested: **98** · not tested: **15** · 
 | Uploads | POST /idProofUplode | POST /idProofUplode | POST | Migrated | Tested (Jest) | Verified identical | — |
 | Uploads | POST /horoscopeUplode | POST /horoscopeUplode | POST | Migrated | Tested (Jest) | Verified identical | — |
 | Uploads | POST /paymentSlipUplode | POST /paymentSlipUplode | POST | Migrated | Tested (Jest) | Verified identical | — |
-| Matches | POST /recommend_matches | POST /recommend_matches | POST | Migrated | Tested (Parity 8/8) | Verified identical | Legacy income-column bug -> 500 when income prefs set (unchanged) |
+| Matches | POST /recommend_matches | POST /recommend_matches | POST | Migrated | Tested (Parity 8/8) | Verified identical | Legacy income-column bug fixed in Node |
 | Matches | POST /RecentlyJoinedMatches | POST /RecentlyJoinedMatches | POST | Migrated | Tested (Parity 8/8) | Verified identical | — |
 | Matches | POST /getOnlinedata | POST /getOnlinedata | POST | Migrated | Tested (Parity 8/8) | Verified identical | — |
 | Matches | POST /Perfect_Match | POST /Perfect_Match | POST | Migrated | Tested (Parity 8/8) | Verified identical | Legacy: always "No Match Found" (unchanged) |

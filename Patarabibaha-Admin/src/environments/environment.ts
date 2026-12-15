@@ -4,13 +4,13 @@
 
 export const environment = {
   production: false,
-  fontendUrl: 'http://localhost:65278/',
+  fontendUrl: 'http://localhost:52502/',
 
   // baseApiURL: 'https://choicemarriage.com/backend-api/public/',
   // filePath:"https://choicemarriage.com/",
   // application_url: "https://admin.choicemarriage.com/"
   baseApiURL: 'http://localhost:3000/',
-  filePath: 'http://localhost:7001/patrabibaha/',
+  filePath: 'http://localhost/ptrabibaha/',
   application_url: 'http://localhost:4200/'
 };
 

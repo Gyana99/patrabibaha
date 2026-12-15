@@ -198,7 +198,7 @@ function applyPreferenceFilters({ prefs, filters, style, casteMode, mangalik, wh
   }
 }
 
-function applyBetweens({ prefs, where, params, incomeColumnBug = false }) {
+function applyBetweens({ prefs, where, params }) {
   const minH = prop(prefs, 'user_min_height');
   const maxH = prop(prefs, 'user_max_height');
   if (php.looseNotEmptyString(minH) && php.looseNotEmptyString(maxH)) {
@@ -208,10 +208,6 @@ function applyBetweens({ prefs, where, params, incomeColumnBug = false }) {
   const maxI = prop(prefs, 'user_max_anual_income');
   const minI = prop(prefs, 'user_min_anual_income');
   if (php.looseNotEmptyString(maxI) && php.looseNotEmptyString(minI)) {
-    if (incomeColumnBug) {
-      // PHP: whereBetween('user_education_occupations' . 'user_anual_income', ...) -> unknown column.
-      throw phpFatal("SQLSTATE[42S22]: Column not found: 1054 Unknown column 'user_education_occupationsuser_anual_income'");
-    }
     where.push('user_education_occupations.user_anual_income BETWEEN ? AND ?');
     params.push(minI, maxI);
   }
@@ -236,17 +232,17 @@ function baseFinal({ gender, userId, where, params, extra = [] }) {
  * Spec fields:
  *   joins: 'full' | 'noAbout'; joinType: 'LEFT' | 'INNER'
  *   style: 'strict' | 'loose'; filters: FILTERS_*; casteMode: 'in' | 'notIn'; mangalik: bool
- *   incomeColumnBug: bool; extra(ctx): [[sql, ...params]] appended after deleted=1
+ *   extra(ctx): [[sql, ...params]] appended after deleted=1
  *   shuffle: bool; select: extra select list
  *   online: 'byCast' | 'byOtherCast' (fallback when fewer than 5 rows)
  */
 const BUILDER_SPECS = {
   matchesforindivisual: {
-    joins: 'full', joinType: 'INNER', style: 'loose', filters: FILTERS_BASIC, casteMode: 'in', incomeColumnBug: true,
+    joins: 'full', joinType: 'INNER', style: 'strict', filters: FILTERS_BASIC, casteMode: 'in',
     extra: () => [['user_info.status = 1'], ['user_info.marriage_status = 0']], shuffle: true,
   },
   premimusMatches: {
-    joins: 'full', joinType: 'INNER', style: 'loose', filters: FILTERS_BASIC, casteMode: 'in', incomeColumnBug: true, needsPlan: true,
+    joins: 'full', joinType: 'INNER', style: 'strict', filters: FILTERS_BASIC, casteMode: 'in', needsPlan: true,
     extra: (c) => [['user_info.user_membership_plan_type <> ?', c.planType], ['user_info.status = 1'], ['user_info.marriage_status = 0']],
   },
   byCastmatchesforindivisual: {
@@ -310,7 +306,7 @@ async function runBuilderQuery({ spec, prefs, gender, userId, blocked, ctx, sele
   const where = [];
   if (blocked) where.push(inClause('user_info.user_id', blocked, params, true));
   applyPreferenceFilters({ prefs, filters: spec.filters, style: spec.style, casteMode: spec.casteMode, mangalik: spec.mangalik, where, params });
-  applyBetweens({ prefs, where, params, incomeColumnBug: spec.incomeColumnBug });
+  applyBetweens({ prefs, where, params });
   baseFinal({ gender, userId, where, params, extra: spec.extra(ctx) });
   const joins = joinSql(spec.joins === 'noAbout' ? JOINS_NO_ABOUT : JOINS_FULL, spec.joinType);
   const sql = `SELECT *${selectExtra} FROM user_info${joins} WHERE ${where.join(' AND ')}`;
@@ -380,6 +376,9 @@ async function runBuilderVariant(name, rawUserId) {
     if (spec.emptyUserIdReturnsNothing) return undefined;
     return { status: false, success: false, message: 'Please enter required parametes' };
   }
+  // No partner preferences saved yet: nothing to match on (this used to be a 500).
+  const saved = await db.query('SELECT 1 FROM user_partnerpreference WHERE user_ID = ? LIMIT 1', [userId]);
+  if (!saved.length) return { ...NO_MATCH };
   const prefs = await loadPreferences(userId);
   const ctx = { since30: since30Days() };
   if (spec.needsPlan) ctx.planType = await defaultPlanType();

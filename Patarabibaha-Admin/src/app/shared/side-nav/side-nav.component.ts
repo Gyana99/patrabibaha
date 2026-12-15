@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import * as _ from 'lodash';
 import { isArray } from 'lodash';
 import { AuthService } from 'src/app/auth/auth.service';
+import { LogoService } from 'src/app/services/logo.service';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { AppService } from 'src/app/services/app.service';
 import { CryptographyService } from 'src/app/services/cryptography.service';
@@ -24,6 +25,7 @@ export class SideNavComponent implements OnInit {
   collapsedForSmallScreen:boolean=false
 
   constructor(
+    public logo: LogoService,
     private ApiParameter: ApiParameterScript,
     private cryptographyservice: CryptographyService,
     private _auth: AuthService,
