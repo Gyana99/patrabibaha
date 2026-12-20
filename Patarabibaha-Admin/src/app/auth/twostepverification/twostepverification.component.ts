@@ -61,11 +61,11 @@ export class TwostepverificationComponent implements OnInit {
           this.third = true;
           this.countstape = 1;
         } else {
-          this.firsterror = 'Wrong password';
+          this.firsterror = 'Wrong password, or the verification passwords are not set up on the server';
         }
       });
     } else {
-      this.firsterror = 'Refress page';
+      this.firsterror = 'Refresh page';
     }
   }
   secondPass() {
@@ -80,7 +80,7 @@ export class TwostepverificationComponent implements OnInit {
           this.third = false;
           this.countstape = 2;
         } else {
-          this.seconderror = 'Wrong password';
+          this.seconderror = 'Wrong password, or the verification passwords are not set up on the server';
         }
       });
     } else {
@@ -88,7 +88,9 @@ export class TwostepverificationComponent implements OnInit {
     }
   }
   changepass() {
-    if (this.countstape == 2) {
+    if (this.countstape == 2 && String(this.password || '').trim().length < 6) {
+      Swal.fire({ icon: 'warning', text: 'The new password needs at least 6 characters' });
+    } else if (this.countstape == 2) {
       let data = {
         user_id: this.id,
         pass: this.password,
@@ -97,10 +99,12 @@ export class TwostepverificationComponent implements OnInit {
         if (res.status) {
           Swal.fire({
             icon: 'success',
-            text: 'password chaned',
+            text: 'Password changed',
           }).then(() => {
-            this.router.navigate(['/pass']);
+            this.router.navigate(['/auth/pass']);
           });
+        } else {
+          Swal.fire({ icon: 'warning', text: 'Password not changed. It may be the same as the current one.' });
         }
       });
     } else {

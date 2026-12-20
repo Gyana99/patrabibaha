@@ -105,12 +105,26 @@ describe('raw SQL policy', () => {
     expect(ok('DELETE FROM user_info', {})).toBe(false);
     expect(ok('SELECT * FROM auth_user', { publicOnly: true })).toBe(false);
     expect(ok('SELECT * FROM admin', { admin: false })).toBe(false);
-    expect(ok('SELECT * FROM admin', { admin: true })).toBe(true);
+    expect(ok('SELECT * FROM admin', { admin: true })).toBe(false); // sub-admin
+    expect(ok('SELECT * FROM admin', { admin: true, superAdmin: true })).toBe(true);
     expect(ok("SELECT LOAD_FILE('C:/x')", {})).toBe(false);
     expect(ok('SELECT SLEEP(10)', {})).toBe(false);
     expect(ok('SELECT 1; SELECT 2', {})).toBe(false);
     expect(ok('SELECT * FROM information_schema.tables', {})).toBe(false);
     expect(ok('SELECT * FROM user_info INTO OUTFILE "x"', {})).toBe(false);
+  });
+  test.each(['SELECT * FROM`auth_user`', 'SELECT * FROM(auth_user)', 'SELECT * FROM/**/auth_user', 'SELECT * FROM city JOIN`auth_user`',
+    'SELECT * FROM city, (auth_user)', 'SELECT (SELECT COUNT(*) FROM(auth_user)) FROM city', 'SELECT 1 -- x', 'SELECT \'a'])('no spelling hides a private table: %s', (sql) => {
+    expect(ok(sql, { publicOnly: true, knownTables: ['auth_user', 'city', 'advertisement'] })).toBe(false);
+  });
+  test('members cannot reach password columns under another name', () => {
+    expect(ok('SELECT auth_password AS x FROM auth_user', {})).toBe(false);
+    expect(ok('SELECT * FROM`admin`', {})).toBe(false);
+    expect(ok('SELECT 1 a, 2 b UNION SELECT * FROM auth_user', {})).toBe(false);
+    expect(ok('SELECT change_pass_count FROM auth_user WHERE auth_ID = "A"', {})).toBe(true);
+  });
+  test('keywords inside a searched text are not treated as SQL', () => {
+    expect(ok("SELECT * FROM user_info WHERE user_fname LIKE '%update%' OR user_fname LIKE 'O\\'Neil -- x'", { admin: true })).toBe(true);
   });
   test('admins may list tables (admin panel backup page); nobody may read other schemas', () => {
     const q = "SELECT table_name ,COUNT(*) OVER () AS total_count FROM information_schema.tables WHERE table_schema = 'db' LIMIT 10 OFFSET 0;";

@@ -24,7 +24,7 @@ export class LogineventComponent implements OnInit {
 
   ngOnInit(): void {
     this.login_page_event_pop_up = new FormGroup({
-      content: new FormControl(''),
+      content: new FormControl('', [Validators.required]),
       created_At: new FormControl(''),
       id: new FormControl('')
     });
@@ -49,10 +49,12 @@ export class LogineventComponent implements OnInit {
           if (res.status) {
             Swal.fire({
               icon: 'success',
-              text: "SubAdmin Created"
+              text: "Content saved"
             }).then(() => {
               this.ngOnInit();
             });
+          } else {
+            Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
           }
         })
       }
@@ -74,10 +76,12 @@ export class LogineventComponent implements OnInit {
           if (res.status) {
             Swal.fire({
               icon: 'success',
-              text: "SubAdmin Created"
+              text: "Content updated"
             }).then(() => {
               this.ngOnInit();
             });
+          } else {
+            Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
           }
         })
       }
@@ -88,9 +92,7 @@ export class LogineventComponent implements OnInit {
 
   getEvent() {
     this.apiparameterscript.fetchdata('login_page_event_pop_up', { "projection": ["*"] }).subscribe((res: any) => {
-      if (res.success) {
-        this.event = res['data'];
-      }
+      this.event = res.success ? res['data'] : [];
     })
 
 
@@ -105,19 +107,29 @@ export class LogineventComponent implements OnInit {
     })
   }
   delete(id: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.apiparameterscript.deletedata('login_page_event_pop_up', { "whereConditions": { id: id } }).subscribe((res: any) => {
       if (res.success) {
         Swal.fire('Success', res.message, 'success').then(() => {
           this.ngOnInit()
         });
+      } else {
+        Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
       }
     })
+    });
   }
 
   publish(id: any, states: any) {
     if (states == 1) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want Unpublish'
       }).then((respo: any) => {
         if (respo.isConfirmed) {
@@ -135,6 +147,8 @@ export class LogineventComponent implements OnInit {
               }).then(() => {
                 this.ngOnInit();
               });
+            } else {
+              Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
             }
           })
         }
@@ -143,6 +157,7 @@ export class LogineventComponent implements OnInit {
     else if (states == 0) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want Publish'
       }).then((respo: any) => {
         if(respo.isConfirmed){
@@ -167,6 +182,8 @@ export class LogineventComponent implements OnInit {
                 }).then(() => {
                   this.ngOnInit();
                 });
+              } else {
+                Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
               }
             })
     

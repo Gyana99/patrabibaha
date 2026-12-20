@@ -253,3 +253,31 @@
   margin-right: 5px; /* Adjust spacing between icon and text */
 }
 
+/* Responsive: the box shrinks with its container instead of keeping its 350px. */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.search-input {
+  flex: 0 1 var(--width);
+  width: var(--width);
+  min-width: 0;
+  max-width: 100%;
+
+  input[type="text"] {
+    width: 100%;
+  }
+}
+.search-button,
+.filter-button {
+  flex-shrink: 0;
+}
+@media (max-width: 767.98px) {
+  :host > .d-flex {
+    padding-left: 0 !important; /* Bootstrap .ps-3 */
+  }
+  .search-input {
+    flex-grow: 1;
+  }
+}

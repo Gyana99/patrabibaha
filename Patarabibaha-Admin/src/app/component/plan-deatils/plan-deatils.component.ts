@@ -15,7 +15,7 @@ export class PlanDeatilsComponent implements OnInit {
   modalVisible: boolean = false;
   modalDetails: string = '';
   panelOpenState = false;
-  plan: any = {};
+  plan: any = [];
   planRemaingFeature: any
   Object: any = Object;
   keyMapping: any = {

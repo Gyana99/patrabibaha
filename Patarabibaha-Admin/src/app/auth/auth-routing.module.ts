@@ -7,7 +7,6 @@ import { ViewAuthUserComponent } from './view-auth-user/view-auth-user.component
 import { ChangeuserpassComponent } from './changeuserpass/changeuserpass.component';
 import { TwostepverificationComponent } from './twostepverification/twostepverification.component';
 import { SubadmincreateComponent } from './subadmincreate/subadmincreate.component';
-import { SubadminviewComponent } from './subadminview/subadminview.component';
 
 const routes: Routes = [
   {
@@ -44,9 +43,9 @@ const routes: Routes = [
         pathMatch: 'full'
       },
       {
+        // The list of sub-admins is the Role Management page; this address only ever showed a placeholder.
         path: 'subadminview',
-        canActivate: [AuthGuard],
-        component: SubadminviewComponent,
+        redirectTo: '/role_management',
         pathMatch: 'full'
       },
       {

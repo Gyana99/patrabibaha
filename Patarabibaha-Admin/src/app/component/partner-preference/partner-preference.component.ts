@@ -1,4 +1,6 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { Observable, Subscription, forkJoin, of } from 'rxjs';
+import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import * as _ from 'lodash';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
@@ -11,7 +13,7 @@ import { AbstractControl, ValidatorFn } from '@angular/forms';
   templateUrl: './partner-preference.component.html',
   styleUrls: ['./partner-preference.component.scss'],
 })
-export class PartnerPreferenceComponent implements OnInit {
+export class PartnerPreferenceComponent implements OnInit, OnDestroy {
   @Input() showOnlyRegistrationPage: boolean = false;
   @Input() user_id:string
   motherTounghOptions: any[] = [];
@@ -325,339 +327,264 @@ export class PartnerPreferenceComponent implements OnInit {
     private appservices: AppService
   ) {}
 
+  /** True until the saved preference and every option list are bound. */
+  loading = false;
+  loadError = '';
+  saving = false;
+  private loadSub: Subscription | null = null;
+  private listSubs: { [list: string]: Subscription } = {};
+  /** Values of an empty form: a key older saved JSON does not have keeps its default, not null. */
+  private readonly defaults = this.partnerPreferenceForm.getRawValue();
+
+  /** Multi-select fields (saved as arrays in json_data) and the option list each one uses. */
+  private readonly multiLists: [string, string, string?][] = [
+    ['user_marital_status', 'maritalOptions'],
+    ['user_highest_education', 'Qulification'],
+    ['user_occupation', 'ocupationOptions'],
+    ['user_deg', 'Designation'],
+    ['user_complextion', 'Colouroption'],
+    ['user_body_type', 'Bodytypeoption'],
+    ['user_employed_In', 'employeeInOptions'],
+    ['user_religion', 'religionOptions'],
+    ['user_cast', 'cast'],
+    ['user_mother_toungh', 'motherTounghOptions'],
+    ['user_country', 'countryOption'],
+    ['user_state', 'stateOption'],
+    ['user_city', 'cityOption'],
+    ['user_zodiacs', 'zodiacsOptions', 'display'],
+    ['user_nakshatra', 'nakshatraOptions'],
+    ['user_gotra', 'gotraOptions'],
+    ['user_family_value', 'FamilyValue'],
+    ['user_family_status', 'FamilyStatus'],
+  ];
+  /** Single dropdowns: field, option list, option value key. */
+  private readonly singleLists: [string, string, string][] = [
+    ['from_user_age', 'ageOptions', 'name'],
+    ['to_user_age', 'ageOptions', 'name'],
+    ['user_min_height', 'heightOptions', 'value'],
+    ['user_max_height', 'heightOptions', 'value'],
+    ['user_min_anual_income', 'anualIncomeOptions', 'value'],
+    ['user_max_anual_income', 'anualIncomeOptions', 'value'],
+    ['user_mangalik', 'Mangalik', 'name'],
+  ];
+  /** Number fields: the JSON may hold "27" or 27; the options use numbers. */
+  private readonly numberFields = ['from_user_age', 'to_user_age', 'user_min_height', 'user_max_height', 'user_min_anual_income', 'user_max_anual_income'];
+
   ngOnInit(): void {
-    var apiData = {
-      projection: ['*'],
-      whereConditions: { user_ID: this.user_id },
+    this.load();
+  }
+
+  ngOnDestroy(): void {
+    this.loadSub?.unsubscribe();
+    Object.values(this.listSubs).forEach((s) => s.unsubscribe());
+  }
+
+  /**
+   * (1) the master lists and the saved preference together, (2) the states of the saved
+   * countries and the cities of the saved states, (3) then the form, so each saved value
+   * already has its option. Nothing here clears a saved value.
+   */
+  load(): void {
+    const id = this.user_id;
+    this.loadSub?.unsubscribe();
+    this.loading = true;
+    this.loadError = '';
+    this.loadSub = forkJoin([
+      this.ApiParameterScript.fetchdata('user_partnerpreference', { projection: ['*'], whereConditions: { user_ID: id } }),
+      this.masters(),
+    ])
+      .pipe(
+        switchMap(([res]: [any, any]) => {
+          if (!res?.success) return of({ res, saved: null, states: [], cities: [] });
+          const saved = this.parse(res.data?.[0]?.json_data);
+          return forkJoin({
+            states: this.states$(saved.user_country),
+            cities: this.cities$(saved.user_state),
+          }).pipe(map(({ states, cities }) => ({ res, saved, states, cities })));
+        }),
+        finalize(() => (this.loading = false))
+      )
+      .subscribe(({ res, saved, states, cities }: any) => {
+        if (id !== this.user_id) return;
+        if (!res?.success) {
+          this.loadError = 'The partner preference could not be loaded. Nothing was changed.';
+          return;
+        }
+        this.stateOption = states;
+        this.cityOption = cities;
+        this.partnerPreferenceForm.reset({ ...this.defaults, ...this.formValue(saved || {}) });
+        this.keepSavedValues();
+      });
+  }
+
+  /** json_data as an object; a broken or empty value is an empty preference. */
+  private parse(json: any): any {
+    if (!json) return {};
+    try {
+      const v = typeof json === 'string' ? JSON.parse(json) : json;
+      return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private formValue(saved: any): any {
+    const v: any = { ...saved };
+    for (const k of this.numberFields) {
+      if (v[k] !== null && v[k] !== undefined && v[k] !== '' && Number.isFinite(Number(v[k]))) v[k] = Number(v[k]);
+    }
+    return v;
+  }
+
+  /** A saved value that is not in its option list is added to it, so it shows and is saved back unchanged. */
+  private keepSavedValues(): void {
+    const self = this as any;
+    const add = (list: string, value: any, valueKey: string, labelKey = 'name') => {
+      if (value === null || value === undefined || value === '') return;
+      const items: any[] = self[list] || [];
+      if (items.some((o) => o && o[valueKey] === value)) return;
+      self[list] = [...items, { name: String(value), display: String(value), [labelKey]: String(value), [valueKey]: value }];
     };
-    this.ApiParameterScript.fetchdata(
-      'user_partnerpreference',
-      apiData
-    ).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.partnerPreferenceForm.patchValue(
-          JSON.parse(res['data'][0]['json_data'])
-        );
-        console.log(this.partnerPreferenceForm.value);
+    for (const [field, list, labelKey] of this.multiLists) {
+      const v = this.partnerPreferenceForm.get(field)?.value;
+      (Array.isArray(v) ? v : []).forEach((x) => add(list, x, 'name', labelKey));
+    }
+    for (const [field, list, valueKey] of this.singleLists) add(list, this.partnerPreferenceForm.get(field)?.value, valueKey);
+  }
 
-        this.getstatefilter(this.partnerPreferenceForm.value.user_country);
-        this.getcityfilter(this.partnerPreferenceForm.value.user_state);
-      }
-    });
+  private list(table: string, body: any, build: (rows: any[]) => void): Observable<boolean> {
+    return this.ApiParameterScript.fetchdata(table, body).pipe(
+      map((res: any) => {
+        if (res?.success && Array.isArray(res.data) && res.data.length) build(res.data);
+        return !!res?.success;
+      }),
+      catchError(() => of(false))
+    );
+  }
 
-    this.ApiParameterScript.fetchdata('occupation', {
-      projection: ['*'],
-      whereConditions: { status: 1 },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.ocupationOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return { name: obj.occupation_name };
-          } else {
-            return null;
-          }
-        });
-        this.ocupationOptions.sort((a: any, b: any) =>
-          a.name.localeCompare(b.name)
-        );
-      }
-    });
+  private active(rows: any[], label: (o: any) => any): { name: any }[] {
+    return rows
+      .filter((o: any) => o.status == 1)
+      .map((o: any) => ({ name: label(o) }))
+      .sort((a: any, b: any) => String(a.name).localeCompare(String(b.name)));
+  }
 
+  private masters(): Observable<boolean[]> {
+    const active = { projection: ['*'], whereConditions: { status: 1 } };
+    return forkJoin([
+      this.list('occupation', active, (r) => (this.ocupationOptions = this.active(r, (o) => o.occupation_name))),
+      this.list('annual_income', active, (r) => {
+        this.anualIncomeOptions = r
+          .filter((o: any) => o.status == 1)
+          .map((o: any) => ({ name: o.amount + ' ' + o.annualincome_text, value: Number(o.annualincome) }))
+          .sort((a: any, b: any) => a.value - b.value);
+      }),
+      this.list('mother_tongue', { projection: ['*'] }, (r) => (this.motherTounghOptions = this.active(r, (o) => o.mother_tongue_name))),
+      this.list('employer_in', { projection: ['*'] }, (r) => (this.employeeInOptions = this.active(r, (o) => o.Employer_in_name))),
+      this.list('religion', { projection: ['*'] }, (r) => (this.religionOptions = this.active(r, (o) => o.religion_name))),
+      this.list('country', active, (r) => (this.countryOption = this.active(r, (o) => o.name))),
+      this.list('gotra', active, (r) => (this.gotraOptions = this.active(r, (o) => o.name))),
+      this.list('cast_table', active, (r) => (this.cast = this.active(r, (o) => o.cast_name))),
+      this.list('nakshatra', active, (r) => (this.nakshatraOptions = this.active(r, (o) => o.nakshatra_name))),
+      this.list('zodiacs', active, (r) => {
+        this.zodiacsOptions = r
+          .filter((o: any) => o.status == 1)
+          .map((o: any) => ({ name: o.name, display: `${o.name} / ${o.odia_name}` }))
+          .sort((a: any, b: any) => a.name.localeCompare(b.name));
+      }),
+      this.list('designation', active, (r) => (this.Designation = this.active(r, (o) => o.designation) as any)),
+      this.list('highest_education', active, (r) => (this.Qulification = this.active(r, (o) => o.highest_education_name) as any)),
+    ]);
+  }
 
+  /** Names as a list: the JSON holds an array, or "" / null for "any". */
+  private names(v: any): string[] {
+    if (Array.isArray(v)) return v.filter((x) => x !== null && x !== undefined && x !== '').map(String);
+    return v ? [String(v)] : [];
+  }
 
-    this.ApiParameterScript.fetchdata('annual_income', {
-      projection: ['*'],
-      whereConditions: { status: 1 },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.anualIncomeOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return {
-              name: obj.amount + ' ' + obj.annualincome_text,
-              value: obj.annualincome,
-            };
-          } else {
-            return null;
-          }
-        });
-        this.anualIncomeOptions.sort((a: any, b: any) => a.value - b.value);
-      }
-    });
+  private named(table: string, column: string, names: string[], label: (o: any) => any, extra = ''): Observable<{ name: any }[]> {
+    if (!names.length) return of([]);
+    const quoted = names.map((n) => `'${n.replace(/\\/g, '\\\\').replace(/'/g, "''")}'`).join(', ');
+    return this.ApiParameterScript.fetchDataFormQuery(`SELECT * FROM ${table} WHERE ${extra}${column} IN (${quoted})`).pipe(
+      map((res: any) =>
+        res?.success && Array.isArray(res.data)
+          ? res.data.map((o: any) => ({ name: label(o) })).sort((a: any, b: any) => String(a.name).localeCompare(String(b.name)))
+          : []
+      ),
+      catchError(() => of([]))
+    );
+  }
 
-    this.ApiParameterScript.fetchdata('mother_tongue', {
-      projection: ['*'],
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.motherTounghOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return { name: obj.mother_tongue_name };
-          } else {
-            return null;
-          }
-        });
-        this.motherTounghOptions.sort((a: any, b: any) =>
-          a.name.localeCompare(b.name)
-        );
-      }
-    });
+  private states$(countries: any) {
+    return this.named('state', 'country_name', this.names(countries), (o) => o.name, 'status=1 AND ');
+  }
 
-    this.ApiParameterScript.fetchdata('employer_in', {
-      projection: ['*'],
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.employeeInOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return { name: obj.Employer_in_name };
-          } else {
-            return null;
-          }
-        });
-        this.employeeInOptions.sort((a: any, b: any) =>
-          a?.name.localeCompare(b?.name)
-        );
-      }
-    });
-    this.ApiParameterScript.fetchdata('religion', {
-      projection: ['*'],
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.religionOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return { name: obj.religion_name };
-          } else {
-            return null;
-          }
-        });
-        this.religionOptions.sort((a: any, b: any) =>
-          a.name.localeCompare(b.name)
-        );
-      }
-    });
-    this.ApiParameterScript.fetchdata(
-      'country',
-      { projection: ['*'], whereConditions: { status: 1 } },
-      0,
-      250
-    ).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.countryOption = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return { name: obj.name };
-          } else {
-            return null;
-          }
-        });
-        this.countryOption.sort((a: any, b: any) =>
-          a.name.localeCompare(b.name)
-        );
-      }
-    });
-    this.ApiParameterScript.fetchdata('gotra', {
-      projection: ['*'],
-      whereConditions: { status: 1 },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.gotraOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return { name: obj.name };
-          } else {
-            return null;
-          }
-        });
-        this.gotraOptions.sort((a: any, b: any) =>
-          a.name.localeCompare(b.name)
-        );
-      }
-    });
-    this.ApiParameterScript.fetchdata('cast_table', {
-      projection: ['*'],
-      whereConditions: { status: 1 },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.cast = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return { name: obj.cast_name };
-          } else {
-            return null;
-          }
-        });
-        this.religionCasteOptions?.sort((a: any, b: any) =>
-          a?.name.localeCompare(b?.name)
-        );
-      }
-    });
-    this.ApiParameterScript.fetchdata('nakshatra', {
-      projection: ['*'],
-      whereConditions: { status: 1 },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.nakshatraOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return { name: obj.nakshatra_name };
-          } else {
-            return null;
-          }
-        });
-        this.nakshatraOptions?.sort((a: any, b: any) =>
-          a?.name.localeCompare(b?.name)
-        );
-      }
-    });
-    this.ApiParameterScript.fetchdata('zodiacs', {
-      projection: ['*'],
-      whereConditions: { status: 1 },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.zodiacsOptions = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return {
-              name: obj.name,
-              display: `${obj.name} / ${obj.odia_name}`,
-            };
-          } else {
-            return null;
-          }
-        });
-        this.zodiacsOptions.sort((a: any, b: any) =>
-          a.name.localeCompare(b.name)
-        );
-      }
-    });
+  private cities$(states: any) {
+    return this.named('city', 'state_name', this.names(states), (o) => o.city_name);
+  }
 
-    this.ApiParameterScript.fetchdata('designation', {
-      projection: ['*'],
-      whereConditions: { status: 1 },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.Designation = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return {
-              name: obj.designation,
-            };
-          } else {
-            return null;
-          }
-        });
-        this.Designation.sort((a: any, b: any) => a.name.localeCompare(b.name));
-      }
-    });
-    this.ApiParameterScript.fetchdata('highest_education', {
-      projection: ['*'],
-      whereConditions: { status: 1 },
-    }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.Qulification = res['data'].map((obj: any) => {
-          if (obj.status == 1) {
-            return {
-              name: obj.highest_education_name,
-            };
-          } else {
-            return null;
-          }
-        });
-        this.Qulification.sort((a: any, b: any) =>
-          a.name.localeCompare(b.name)
-        );
-      }
+  /** After the admin changed the countries: states (and cities) no longer offered are dropped. */
+  getstatefilter(countries: any) {
+    this.listSubs['state']?.unsubscribe();
+    this.listSubs['state'] = this.states$(countries).subscribe((states) => {
+      this.stateOption = states;
+      this.keepOnly('user_state', states);
+      this.getcityfilter(this.partnerPreferenceForm.value.user_state);
     });
   }
 
+  getcityfilter(states: any) {
+    this.listSubs['city']?.unsubscribe();
+    this.listSubs['city'] = this.cities$(states).subscribe((cities) => {
+      this.cityOption = cities;
+      this.keepOnly('user_city', cities);
+    });
+  }
 
+  private keepOnly(field: 'user_state' | 'user_city', options: { name: any }[]): void {
+    const c = this.partnerPreferenceForm.get(field)!;
+    if (!Array.isArray(c.value)) return;
+    const allowed = new Set(options.map((o) => o.name));
+    const kept = c.value.filter((v: any) => allowed.has(v));
+    if (kept.length !== c.value.length) {
+      c.setValue(kept as any);
+      c.markAsDirty();
+    }
+  }
 
+  /** Saves (merged into json_data by the API); one request at a time; then shows what is saved. */
   userupartnerpreferenceForm_submit() {
-    if (this.partnerPreferenceForm.valid) {
-
-
-      let updateData = {
-        data: this.partnerPreferenceForm.value,
-        whereConditions: { user_ID: this.user_id },
-        isJsonData: true,
-        jsonDataID: { user_ID: this.user_id },
-      };
-      this.ApiParameterScript.savedata(
-        'user_partnerpreference',
-        updateData
-      ).subscribe((res: any) => {
-        if (res.success) {
-          Swal.fire('success', res.message, 'success').then(() => {
-            this.ngOnInit();
-          });
+    if (this.saving || this.loading) return;
+    if (!this.partnerPreferenceForm.valid) {
+      this.partnerPreferenceForm.markAllAsTouched();
+      Swal.fire('Check the partner preference', 'Correct the highlighted fields first.', 'warning');
+      return;
+    }
+    if (!this.partnerPreferenceForm.dirty) {
+      Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Partner preference: nothing was changed.', showConfirmButton: false, timer: 2200 });
+      return;
+    }
+    this.saving = true;
+    const updateData = {
+      data: this.partnerPreferenceForm.getRawValue(),
+      whereConditions: { user_ID: this.user_id },
+      isJsonData: true,
+      jsonDataID: { user_ID: this.user_id },
+    };
+    this.ApiParameterScript.savedata('user_partnerpreference', updateData)
+      .pipe(finalize(() => (this.saving = false)))
+      .subscribe((res: any) => {
+        if (res?.success) {
+          this.partnerPreferenceForm.markAsPristine();
+          Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Partner preference saved.', showConfirmButton: false, timer: 2200 });
+          this.load();
         } else {
-          Swal.fire('No Data Updated', res.message, 'error');
+          Swal.fire('Partner preference not saved', res?.message || 'Please try again.', 'error');
         }
       });
-    }
   }
 
-  getstatefilter(country_name: any) {
-    if (_.isArray(country_name)) {
-      let query = `SELECT * FROM state WHERE status=1 AND country_name IN (${
-        "'" + country_name.join("', '") + "'"
-      })`;
-      this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-        (res: any) => {
-          if (res.success && res['data'].length > 0) {
-            this.stateOption = res['data'].map((obj: any) => {
-              return { name: obj.name };
-            });
-          } else {
-            this.stateOption = [];
-            this.partnerPreferenceForm.controls.user_state.reset();
-          }
-        }
-      );
-    } else {
-      this.ApiParameterScript.fetchdata('state', {
-        projection: ['*'],
-        whereConditions: { country_name: country_name, status: 1 },
-      }).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.stateOption = res['data'].map((obj: any) => {
-            return { name: obj.name };
-          });
-        } else {
-          this.stateOption = [];
-          this.partnerPreferenceForm.controls.user_state.reset();
-        }
-      });
-      this.stateOption.sort((a: any, b: any) => a.name.localeCompare(b.name));
-    }
-  }
-
-  getcityfilter(state_name: any) {
-    if (_.isArray(state_name)) {
-      let query = `SELECT * FROM city WHERE state_name IN (${
-        "'" + state_name.join("', '") + "'"
-      })`;
-      this.ApiParameterScript.fetchDataFormQuery(query).subscribe(
-        (res: any) => {
-          if (res.success && res['data'].length > 0) {
-            this.cityOption = res['data'].map((obj: any) => {
-              return { name: obj.city_name };
-            });
-          } else {
-            this.cityOption = [];
-            this.partnerPreferenceForm.controls.user_city.reset();
-          }
-        }
-      );
-    } else {
-      this.ApiParameterScript.fetchdata('city', {
-        projection: ['*'],
-        whereConditions: { state_name: state_name },
-      }).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          this.cityOption = res['data'].map((obj: any) => {
-            return { name: obj.city_name };
-          });
-        } else {
-          this.cityOption = [];
-          this.partnerPreferenceForm.controls.user_city.reset();
-        }
-      });
-      this.cityOption.sort((a: any, b: any) => a.name.localeCompare(b.name));
-    }
-  }
   userupartnerpreferenceFormSubmitForReg() {
     if (this.partnerPreferenceForm.valid) {
       let updateData = {

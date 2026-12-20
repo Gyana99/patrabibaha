@@ -56,8 +56,12 @@ export class ViewPageForMembershipplanComponent implements OnInit {
               }).then(() => {
                 this.ngOnInit();
               });
+            } else {
+              Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
             }
           })
+        } else {
+          Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
         }
       })
     }

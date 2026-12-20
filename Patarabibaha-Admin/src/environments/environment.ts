@@ -10,7 +10,8 @@ export const environment = {
   // filePath:"https://choicemarriage.com/",
   // application_url: "https://admin.choicemarriage.com/"
   baseApiURL: 'http://localhost:3000/',
-  filePath: 'http://localhost/ptrabibaha/',
+  // files through the Node API (as in production), so ID proofs / payment slips / horoscopes need a sign-in
+  filePath: 'http://localhost:3000/',
   application_url: 'http://localhost:4200/'
 };
 

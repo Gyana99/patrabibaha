@@ -2,9 +2,8 @@ import { Component, EventEmitter, Inject, OnInit, Output } from '@angular/core';
 import { AuthService } from 'src/app/auth/auth.service';
 import { LogoService } from 'src/app/services/logo.service';
 import { DOCUMENT } from '@angular/common';
-import { AppService } from 'src/app/services/app.service';
 import * as _ from 'lodash';
-import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { MenuPermissionService } from 'src/app/services/menu-permission.service';
 import { Router } from '@angular/router';
 @Component({
   selector: 'app-nav-bar',
@@ -16,7 +15,6 @@ export class NavBarComponent implements OnInit {
   collapsedForSmallScreen: boolean = false
   @Output() isSidenavCoolapsed: EventEmitter<boolean> = new EventEmitter();
   collapsedSideNav() {
-    console.log("cliks", this.collapsed);
 
     this.collapsed = !this.collapsed;
     this.isSidenavCoolapsed.emit(this.collapsed);
@@ -38,8 +36,7 @@ export class NavBarComponent implements OnInit {
   constructor(
     public logo: LogoService,
     private auth: AuthService,
-    private app: AppService,
-    private ApiParameter: ApiParameterScript,
+    private menuPermission: MenuPermissionService,
     private router:Router,
     @Inject(DOCUMENT) private document: any
   ) { }
@@ -47,66 +44,10 @@ export class NavBarComponent implements OnInit {
   ngOnInit(): void {
     this.authInfo = this.auth.getAuthStatus()
     this.elem = document.documentElement;
-    if (this.auth.getAppUrlPermission && _.isArray(this.auth.getAppUrlPermission["permissionFoeNavMenu"])) {
-      this.filteredItems = _.filter(this.auth.getAppUrlPermission['permissionFoeNavMenu'], { permissionGranted: true, displayInSideNav: true })
-      console.log("this.",this.filteredItems);
-
-      
-      this.actualSerchItem=_.flatMap(this.filteredItems, (i: any) => {
-        if (i.submenu && _.isArray(i.submenu)) {
-          // return [..._.map(i.submenu, 'routerLink')];
-          return [...i.submenu]
-        } else {
-          return [i];
-        }
-
-      });
-   
-      
-    } else {
-      if (this.app.authStatus.role != "SUPER_ADMIN") {
-        const apiData = {
-          "projection": ["permission"],
-          "whereConditions":
-            { 'UserId': this.app.authStatus.id }
-        }
-        this.ApiParameter.fetchdata("admin", apiData).subscribe((res: any) => {
-          if (res.success && res['data'].length > 0) {
-            const retrivePermission = JSON.parse(res['data'][0]['permission'])
-            const routerLinks = _.flatMap(retrivePermission, (i: any) => {
-              if (i.submenu && _.isArray(i.submenu)) {
-                return [..._.map(i.submenu, 'routerLink')];
-              } else {
-                return [i.routerLink];
-              }
-
-            });
-            if (_.isArray(retrivePermission)) {
-              this.filteredItems = _.filter(retrivePermission, { permissionGranted: true, displayInSideNav: true })
-              this.auth.setAppUrlPermission({ permissionFoeNavMenu: this.filteredItems, routerLinksPermission: routerLinks })
-            } else {
-              this.auth.setAppUrlPermission({ permissionFoeNavMenu: [], routerLinksPermission: routerLinks })
-            }
-
-
-          } else {
-            this.filteredItems = []
-          }
-
-
-        })
-      } else {
-        const routerLinks = _.flatMap(this.app.getappconfig['filteredItems'], (i: any) => {
-          if (i.submenu && _.isArray(i.submenu)) {
-            return [..._.map(i.submenu, 'routerLink')];
-          } else {
-            return [i.routerLink];
-          }
-        });
-        this.auth.setAppUrlPermission({ permissionFoeNavMenu: this.app.getappconfig['filteredItems'], routerLinksPermission: routerLinks })
-      }
-
-    }
+    this.menuPermission.getMenu().subscribe((menu: any[]) => {
+      this.filteredItems = menu
+      this.actualSerchItem = _.flatMap(menu, (i: any) => _.isArray(i.submenu) ? i.submenu : [i])
+    })
   }
 
   openFullscreen() {
@@ -152,7 +93,6 @@ export class NavBarComponent implements OnInit {
     this.auth.logout()
   }
   onSearch() {
-    console.log("on Search", this.searchTerm);
 
 
     this.filteredItems =_.cloneDeep(this.actualSerchItem.filter(item => item['text'].toLowerCase().includes(this.searchTerm.toLowerCase())));
@@ -163,11 +103,10 @@ export class NavBarComponent implements OnInit {
     if (!this.searchTerm) {
       return item;
     }
-    const regex = new RegExp(`(${this.searchTerm})`, 'gi');
+    const regex = new RegExp(`(${_.escapeRegExp(this.searchTerm)})`, 'gi');
     return item.replace(regex, '<span class="highlight fw-bold text-danger" >$1</span>');
   }
   clickOnserchItem(i:any){
-    console.log(i);
 
     this.searchTerm=i.text
     this.router.navigateByUrl(i.routerLink)

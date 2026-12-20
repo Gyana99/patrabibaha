@@ -36,7 +36,6 @@ export class ChatHomePageComponent implements OnInit {
    WHERE chat_connection_details.requested_by = '${ this.profile_id}'`;
       this.blockUI.start("Loading...")
       this.apiParameterScript.fetchDataFormQuery(query).subscribe((res: any) => {
-        console.log(res);
         this.blockUI.stop()
         if (res.data.length > 0) {
           this.total_connection = res['data']

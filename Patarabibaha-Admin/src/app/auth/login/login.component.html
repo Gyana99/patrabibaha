@@ -5,7 +5,7 @@
     <div class="container right-panel-active" id="container">
       <div class="form-container sign-in-container">
         <form [formGroup]="loginForm">
-          <img *ngIf="logo.logoUrl$ | async as logoUrl" [src]="logoUrl" (error)="logo.useFallback($event)" alt="Patarabibaha"
+          <img *ngIf="logo.loginLogoUrl$ | async as logoUrl" [src]="logoUrl" (error)="logo.useFallback($event)" [alt]="logo.name$ | async"
             style="height: 90px; max-width: 100%; object-fit: contain; margin-bottom: 12px;" />
           <h1>Sign in</h1>
           <div class="social-container">

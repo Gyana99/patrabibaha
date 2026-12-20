@@ -136,6 +136,8 @@ export class MassageComponent implements OnInit {
         this.collectionSize =
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.finaldata = res['data'];
+      } else {
+        this.finaldata = [];
       }
     });
   }
@@ -203,6 +205,8 @@ export class MassageComponent implements OnInit {
         // this.collectionSize=
 
         this.tableData = res['data'];
+      } else {
+        this.tableData = [];
       }
     });
   }

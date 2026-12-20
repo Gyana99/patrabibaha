@@ -3,7 +3,7 @@
 ## Requirements
 
 - Node.js **18.18 or newer** (developed and tested on Node 20)
-- MySQL 5.7+ or MariaDB 10.4+ with the existing ChoiceMarriage schema. No migrations are needed.
+- MySQL 5.7+ or MariaDB 10.4+ with the existing ChoiceMarriage schema. Run the scripts in `database/migrations/` (`*_upgrade.sql`).
 - Optional: `mysqldump`, for `npm run db:backup`
 - An SMTP account for real mail
 
@@ -28,7 +28,7 @@ Key settings. The full list, with comments, is in `.env.example`.
 | `UPLOAD_PATH` | `../storage` (the folder Lumen used) | absolute path to the existing `storage` folder |
 | `CORS_ORIGINS` | `http://localhost:4200,…` | `https://choicemarriage.com,https://admin.choicemarriage.com` |
 | `AUTH_COOKIE_SECURE` | `false` | `true` |
-| `MAIL_MAILER` | `log` (nothing is sent) | `smtp`, plus `MAIL_*` |
+| `MAIL_*` | Mailtrap with `MAIL_TEST_MODE=true` | see `EMAIL_NOTIFICATIONS.md` |
 | `APP_DEBUG` | `false` (or `true` locally) | `false` |
 | `ENABLE_SCHEDULED_JOBS` | `false` | `true` if Node should replace the external cron calls |
 | `ENABLE_API_DOCS` | `true` | `false` |

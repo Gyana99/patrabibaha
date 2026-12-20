@@ -30,10 +30,13 @@ import { IgnoredeatilsComponent } from './ignoredeatils/ignoredeatils.component'
 import { ExpirememberComponent } from './expiremember/expiremember.component';
 import { SalesreportComponent } from './salesreport/salesreport.component';
 import { WatermarkComponent } from './watermark/watermark.component';
+import { WebsiteBrandingComponent } from './website-branding/website-branding.component';
+import { ImageCropperModule } from 'ngx-image-cropper';
 import { CreateUserComponent } from './create-user/create-user.component';
 import { SharedModule } from '../shared/shared.module';
 import { AgePipe } from '../customPipe/age.pipe';
 import { GraphDataViewComponent } from './graph-data-view/graph-data-view.component';
+import { DashboardKitModule } from '../shared/dashboard-kit/dashboard-kit.module';
 import { DesignationComponent } from './designation/designation.component';
 import { UserfilterComponent } from './userfilter/userfilter.component';
 import { PhonevalidationComponent } from './phonevalidation/phonevalidation.component';
@@ -61,8 +64,12 @@ import { TicketviewComponent } from './ticket/ticketview/ticketview.component';
 import { EmailphonecheckComponent } from './user-view/emailphonecheck/emailphonecheck.component';
 
 
+import { PlanKitModule } from '../pages/plan-kit/plan-kit.module';
+import { PlanAssignComponent } from './plan-assign/plan-assign.component';
+
 @NgModule({
   declarations: [
+    PlanAssignComponent,
     DashboardComponent,
     UserViewComponent,
     AlluserdataComponent,
@@ -85,6 +92,7 @@ import { EmailphonecheckComponent } from './user-view/emailphonecheck/emailphone
     ExpirememberComponent,
     SalesreportComponent ,
     WatermarkComponent,
+    WebsiteBrandingComponent,
     CreateUserComponent,
     GraphDataViewComponent,
     DesignationComponent,
@@ -115,6 +123,7 @@ import { EmailphonecheckComponent } from './user-view/emailphonecheck/emailphone
 
   ],
   imports: [
+    ImageCropperModule,
     CommonModule,
     ComponentRoutingModule,
     ReactiveFormsModule,
@@ -124,7 +133,9 @@ import { EmailphonecheckComponent } from './user-view/emailphonecheck/emailphone
     CustomPipeModule,
     NgbPaginationModule,
     NgbModule,
-    SharedModule
+    SharedModule,
+    DashboardKitModule,
+    PlanKitModule,
   ],
   providers:[AgePipe],
   entryComponents:[ImageViewOperationComponent]

@@ -296,6 +296,33 @@
         }
       }
     },
+    "/reset_password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "post__reset_password",
+        "summary": "reset_password",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
     "/addUserDataFirstApi": {
       "post": {
         "tags": [
@@ -1042,6 +1069,75 @@
         }
       }
     },
+    "/advertisements": {
+      "get": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "get__advertisements",
+        "summary": "advertisements",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__advertisements",
+        "summary": "advertisements",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/central/sync/events": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__central_sync_events",
+        "summary": "central/sync/events",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
     "/fetch": {
       "post": {
         "tags": [
@@ -1244,6 +1340,44 @@
           }
         },
         "description": "Body is a CryptoJS AES envelope of the JSON request."
+      }
+    },
+    "/dashboardStats": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__dashboardStats",
+        "summary": "dashboardStats",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
       }
     },
     "/socialMediaLink": {
@@ -2459,6 +2593,82 @@
         }
       }
     },
+    "/bannerAdvUpdate": {
+      "post": {
+        "tags": [
+          "Uploads"
+        ],
+        "operationId": "post__bannerAdvUpdate",
+        "summary": "bannerAdvUpdate",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bannerAdvDelete": {
+      "post": {
+        "tags": [
+          "Uploads"
+        ],
+        "operationId": "post__bannerAdvDelete",
+        "summary": "bannerAdvDelete",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
     "/bannerUplode": {
       "post": {
         "tags": [
@@ -3069,6 +3279,1488 @@
         }
       }
     },
+    "/admin/memberProfile": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_memberProfile",
+        "summary": "admin/memberProfile",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/reviewPhoto": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_reviewPhoto",
+        "summary": "admin/reviewPhoto",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/reviewDocument": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_reviewDocument",
+        "summary": "admin/reviewDocument",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/reviewChangeRequest": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_reviewChangeRequest",
+        "summary": "admin/reviewChangeRequest",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/memberActivity": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_memberActivity",
+        "summary": "admin/memberActivity",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/updateMemberContact": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_updateMemberContact",
+        "summary": "admin/updateMemberContact",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/deleteRequests": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_deleteRequests",
+        "summary": "admin/deleteRequests",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/deleteRequests/summary": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_deleteRequests_summary",
+        "summary": "admin/deleteRequests/summary",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/deleteRequests/detail": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_deleteRequests_detail",
+        "summary": "admin/deleteRequests/detail",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/deleteRequests/approve": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_deleteRequests_approve",
+        "summary": "admin/deleteRequests/approve",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/deleteRequests/reject": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_deleteRequests_reject",
+        "summary": "admin/deleteRequests/reject",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/plans": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_plans",
+        "summary": "admin/plans",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/plans/detail": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_plans_detail",
+        "summary": "admin/plans/detail",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/plans/save": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_plans_save",
+        "summary": "admin/plans/save",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/plans/status": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_plans_status",
+        "summary": "admin/plans/status",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/plans/delete": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_plans_delete",
+        "summary": "admin/plans/delete",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/planTypes": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_planTypes",
+        "summary": "admin/planTypes",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/planTypes/save": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_planTypes_save",
+        "summary": "admin/planTypes/save",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/planTypes/status": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_planTypes_status",
+        "summary": "admin/planTypes/status",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/planTypes/delete": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_planTypes_delete",
+        "summary": "admin/planTypes/delete",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/membership/search": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_membership_search",
+        "summary": "admin/membership/search",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/membership/member": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_membership_member",
+        "summary": "admin/membership/member",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/membership/plans": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__admin_membership_plans",
+        "summary": "admin/membership/plans",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/membership/preview": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_membership_preview",
+        "summary": "admin/membership/preview",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/membership/activate": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_membership_activate",
+        "summary": "admin/membership/activate",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/approvals": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_approvals",
+        "summary": "admin/approvals",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/approvals/summary": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_approvals_summary",
+        "summary": "admin/approvals/summary",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/approvals/detail": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_approvals_detail",
+        "summary": "admin/approvals/detail",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/approvals/reject": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_approvals_reject",
+        "summary": "admin/approvals/reject",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/approvals/members": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_approvals_members",
+        "summary": "admin/approvals/members",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/centralSync/summary": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_summary",
+        "summary": "admin/centralSync/summary",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/centralSync/events": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_events",
+        "summary": "admin/centralSync/events",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/centralSync/status": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_status",
+        "summary": "admin/centralSync/status",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/centralSync/retry": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_retry",
+        "summary": "admin/centralSync/retry",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/successStories": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_successStories",
+        "summary": "admin/successStories",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/successStories/detail": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_successStories_detail",
+        "summary": "admin/successStories/detail",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/successStories/review": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_successStories_review",
+        "summary": "admin/successStories/review",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/successStories/save": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_successStories_save",
+        "summary": "admin/successStories/save",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/successStories/delete": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_successStories_delete",
+        "summary": "admin/successStories/delete",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
     "/filterData": {
       "post": {
         "tags": [
@@ -3221,13 +4913,13 @@
         }
       }
     },
-    "/reset_password": {
+    "/idProofUplode": {
       "post": {
         "tags": [
-          "Auth"
+          "Uploads"
         ],
-        "operationId": "post__reset_password",
-        "summary": "reset_password",
+        "operationId": "post__idProofUplode",
+        "summary": "idProofUplode",
         "responses": {
           "200": {
             "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
@@ -3259,13 +4951,51 @@
         }
       }
     },
-    "/idProofUplode": {
+    "/member/requests": {
       "post": {
         "tags": [
-          "Uploads"
+          "Profile & lookups"
         ],
-        "operationId": "post__idProofUplode",
-        "summary": "idProofUplode",
+        "operationId": "post__member_requests",
+        "summary": "member/requests",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/member/changeRequest": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__member_changeRequest",
+        "summary": "member/changeRequest",
         "responses": {
           "200": {
             "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
@@ -3988,6 +5718,348 @@
         ],
         "operationId": "post__deleteRequest",
         "summary": "deleteRequest",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/memberProfileAccess": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__memberProfileAccess",
+        "summary": "memberProfileAccess",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/viewMemberContact": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__viewMemberContact",
+        "summary": "viewMemberContact",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/requestKundali": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__requestKundali",
+        "summary": "requestKundali",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership/status": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__membership_status",
+        "summary": "membership/status",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership/check": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__membership_check",
+        "summary": "membership/check",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership/profileView": {
+      "post": {
+        "tags": [
+          "Membership"
+        ],
+        "operationId": "post__membership_profileView",
+        "summary": "membership/profileView",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership/horoscopeView": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__membership_horoscopeView",
+        "summary": "membership/horoscopeView",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership/startChat": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__membership_startChat",
+        "summary": "membership/startChat",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership/sendMessage": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__membership_sendMessage",
+        "summary": "membership/sendMessage",
         "responses": {
           "200": {
             "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"

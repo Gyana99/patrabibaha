@@ -7,7 +7,7 @@ import { Router } from '@angular/router';
   styleUrls: ['./app.component.scss']
 })
 export class AppComponent {
-  title = 'Patarabibaha-Admin';
+  title = 'Admin Panel';
   constructor(
     public _router: Router,
 

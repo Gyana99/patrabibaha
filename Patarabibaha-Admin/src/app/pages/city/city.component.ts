@@ -21,8 +21,8 @@ export class CityComponent implements OnInit {
     country_name: new FormControl('', [Validators.required]),
     state_name: new FormControl('', [Validators.required]),
     city_name: new FormControl('', [Validators.required]),
-    latitude: new FormControl('', [Validators.required]),
-    longitude: new FormControl('', [Validators.required]),
+    latitude: new FormControl('', [Validators.required, Validators.pattern(/^-?\d+(\.\d+)?$/)]),
+    longitude: new FormControl('', [Validators.required, Validators.pattern(/^-?\d+(\.\d+)?$/)]),
   });
   filterText: any;
   collectionSize: number = 0;
@@ -58,11 +58,11 @@ export class CityComponent implements OnInit {
     this.allId = [];
     this.citygroup = new FormGroup({
       id: new FormControl(''),
-      country_name: new FormControl(''),
-      state_name: new FormControl(''),
-      city_name: new FormControl(''),
-      latitude: new FormControl(''),
-      longitude: new FormControl(''),
+      country_name: new FormControl('', [Validators.required]),
+      state_name: new FormControl('', [Validators.required]),
+      city_name: new FormControl('', [Validators.required]),
+      latitude: new FormControl('', [Validators.required, Validators.pattern(/^-?\d+(\.\d+)?$/)]),
+      longitude: new FormControl('', [Validators.required, Validators.pattern(/^-?\d+(\.\d+)?$/)]),
     });
 
     this.button = 'ADD';
@@ -111,7 +111,6 @@ export class CityComponent implements OnInit {
          ORDER BY country_name ASC, state_name ASC , city_name ASC
        `;
     }
-    console.log(quary);
 
     this.blockUI.start('Loading...');
 
@@ -154,7 +153,13 @@ export class CityComponent implements OnInit {
     }).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
         this.stateOption = res['data'].map((obj: any) => {
-          return { name: obj.name };
+          return {
+            name: obj.name,
+            id: obj.id,
+            iso2: obj.iso2,
+            country_id: obj.country_id,
+            country_code: obj.country_code,
+          };
         });
       } else {
         this.stateOption = [];
@@ -185,93 +190,103 @@ export class CityComponent implements OnInit {
     });
   }
 
-  adddata() {
-    let quary = `SELECT 1 from city where country_name = '${this.citygroup.value.country_name}' AND state_name = '${this.citygroup.value.state_name}' AND city_name = '${this.citygroup.value.city_name}'`;
-    this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
-      if (!(res.success && res['data'].length > 0)) {
-        if (this.button == 'ADD') {
-          if (this.citygroup.valid) {
-            let updateData = {
-              data: {
-                country_name: this.citygroup.value.country_name,
-                state_name: this.citygroup.value.state_name,
-                city_name: this.citygroup.value.city_name,
-                latitude: this.citygroup.value.latitude,
-                longitude: this.citygroup.value.longitude,
-                created_At: moment().toISOString(),
-              },
-            };
-
-            this.ApiParameter.savedata('city', updateData).subscribe(
-              (res: any) => {
-                if (res.success) {
-                  Swal.fire({
-                    icon: 'success',
-                    text: res.message,
-                  }).then((ress: any) => {
-                    this.ngOnInit();
-                  });
-                } else {
-                  Swal.fire({
-                    icon: 'error',
-                    text: res.message,
-                  });
-                }
-              }
-            );
-          } else {
-            Swal.fire({
-              icon: 'error',
-              text: 'Please Enter All Your Data',
-            });
-          }
-        } else if (this.button == 'Update') {
-          if (this.citygroup.valid) {
-            let updateData = {
-              data: {
-                country_name: this.citygroup.value.country_name,
-                state_name: this.citygroup.value.state_name,
-                city_name: this.citygroup.value.city_name,
-                latitude: this.citygroup.value.latitude,
-                longitude: this.citygroup.value.longitude,
-              },
-              whereConditions: { id: this.citygroup.value.id },
-            };
-            this.ApiParameter.updatedata('city', updateData).subscribe(
-              (res: any) => {
-                if (res.success) {
-                  Swal.fire({
-                    icon: 'success',
-                    text: res.message,
-                  }).then((ress: any) => {
-                    let update = {
-                      oldcast: this.editedcast,
-                      newdata: this.citygroup.value.city_name,
-                      tablename: 'user_religion',
-                      coulemnname: 'user_city',
-                    };
-                    // this.CommonService.coloumUpdated(update).subscribe((res:any)=>{});
-                    this.ngOnInit();
-                  });
-                } else {
-                  Swal.fire({
-                    icon: 'warning',
-                    text: res.message,
-                  });
-                }
-              }
-            );
-          } else {
-            Swal.fire({
-              icon: 'error',
-              text: 'Please Enter All Your Data',
-            });
-          }
+  /** The city table needs the ids and codes of its state and country, not only their names. */
+  private stateColumns() {
+    const state = (this.stateOption || []).find(
+      (obj: any) => obj?.name == this.citygroup.value.state_name
+    );
+    return state
+      ? {
+          state_id: state.id,
+          state_code: state.iso2 || '',
+          country_id: state.country_id,
+          country_code: state.country_code,
         }
+      : {};
+  }
+
+  adddata() {
+    if (this.button == 'ADD') {
+      if (this.citygroup.valid) {
+        let updateData = {
+          data: {
+            country_name: this.citygroup.value.country_name,
+            state_name: this.citygroup.value.state_name,
+            city_name: this.citygroup.value.city_name,
+            latitude: this.citygroup.value.latitude,
+            longitude: this.citygroup.value.longitude,
+            ...this.stateColumns(),
+            created_At: moment().format('YYYY-MM-DD HH:mm:ss'),
+          },
+        };
+
+        this.ApiParameter.saveUnique('city', updateData, ['city_name', 'state_name', 'country_name']).subscribe(
+          (res: any) => {
+            if (res.success) {
+              Swal.fire({
+                icon: 'success',
+                text: res.message,
+              }).then((ress: any) => {
+                this.ngOnInit();
+              });
+            } else {
+              Swal.fire({
+                icon: 'error',
+                text: res.message,
+              });
+            }
+          }
+        );
       } else {
-        Swal.fire('City Name is Present');
+        Swal.fire({
+          icon: 'error',
+          text: 'Please select the country and state, enter the city name, and use numbers for latitude and longitude.',
+        });
       }
-    });
+    } else if (this.button == 'Update') {
+      if (this.citygroup.valid) {
+        let updateData = {
+          data: {
+            country_name: this.citygroup.value.country_name,
+            state_name: this.citygroup.value.state_name,
+            city_name: this.citygroup.value.city_name,
+            latitude: this.citygroup.value.latitude,
+            longitude: this.citygroup.value.longitude,
+            ...this.stateColumns(),
+          },
+          whereConditions: { id: this.citygroup.value.id },
+        };
+        this.ApiParameter.updateUnique('city', updateData, ['city_name', 'state_name', 'country_name']).subscribe(
+          (res: any) => {
+            if (res.success) {
+              Swal.fire({
+                icon: 'success',
+                text: res.message,
+              }).then((ress: any) => {
+                let update = {
+                  oldcast: this.editedcast,
+                  newdata: this.citygroup.value.city_name,
+                  tablename: 'user_religion',
+                  coulemnname: 'user_city',
+                };
+                // this.CommonService.coloumUpdated(update).subscribe((res:any)=>{});
+                this.ngOnInit();
+              });
+            } else {
+              Swal.fire({
+                icon: 'warning',
+                text: res.message,
+              });
+            }
+          }
+        );
+      } else {
+        Swal.fire({
+          icon: 'error',
+          text: 'Please select the country and state, enter the city name, and use numbers for latitude and longitude.',
+        });
+      }
+    }
   }
   fatchdata() {
     let offset = this.page * 10 - 10;
@@ -307,6 +322,12 @@ export class CityComponent implements OnInit {
   }
 
   delete(id: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('city', {
       whereConditions: { id: id },
@@ -319,6 +340,7 @@ export class CityComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
 
@@ -414,6 +436,7 @@ export class CityComponent implements OnInit {
           let updateData = {
             data: {
               deleted: 1,
+              status: 0,
             },
             type: 'Delete',
             whereConditions: this.allId,

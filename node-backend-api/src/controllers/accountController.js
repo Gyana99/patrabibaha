@@ -76,6 +76,16 @@ const DELETE_TABLES = [
   'user_locations', 'user_partnerpreference', 'user_physical_details', 'user_plan_details', 'user_profile_images', 'user_religion',
 ];
 
+/** Removes the member's profile, login, photos records, preferences and likes (inside `tx`). */
+async function deleteProfileRows(tx, id) {
+  for (const table of DELETE_TABLES) {
+    let col = null;
+    if (await qb.hasColumn(table, 'user_id')) col = 'user_id';
+    else if (await qb.hasColumn(table, 'auth_ID')) col = 'auth_ID';
+    if (col) await tx.query(`DELETE FROM ${db.escapeId(table)} WHERE ${db.escapeId(col)} = ?`, [id]);
+  }
+}
+
 /** Token login id (profile id, e-mail or phone) refers to this profile? */
 async function ownsProfile(req, profileId) {
   if (isAdmin(req)) return true;
@@ -124,12 +134,7 @@ async function deleteRequest(req, res) {
             [id, row.user_name, row.user_mailid, row.user_phone_number, row.user_whatsapp_number, row.states]
           );
         }
-        for (const table of DELETE_TABLES) {
-          let col = null;
-          if (await qb.hasColumn(table, 'user_id')) col = 'user_id';
-          else if (await qb.hasColumn(table, 'auth_ID')) col = 'auth_ID';
-          if (col) await tx.query(`DELETE FROM ${db.escapeId(table)} WHERE ${db.escapeId(col)} = ?`, [id]);
-        }
+        await deleteProfileRows(tx, id);
         out = { status: true, success: true, message: 'Deleted' };
       }
       return out;
@@ -159,4 +164,4 @@ async function coloumUpdated(req, res) {
   return sendEmpty(res);
 }
 
-module.exports = { firstPass, secondPass, passwordresetbyadmin, checkpass, deleteRequest, coloumUpdated, ownsProfile };
+module.exports = { firstPass, secondPass, passwordresetbyadmin, checkpass, deleteRequest, coloumUpdated, ownsProfile, deleteProfileRows };

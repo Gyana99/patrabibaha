@@ -61,7 +61,7 @@ export class TermandConditionComponent implements OnInit {
           });
         } else {
           Swal.fire({
-            icon: 'success',
+            icon: 'warning',
             text: res.message
           });
         }
@@ -71,7 +71,7 @@ export class TermandConditionComponent implements OnInit {
     } else {
       Swal.fire({
         icon: 'error',
-        text: 'Please Enter Your Privacy Policy'
+        text: 'Please Enter Your Terms And Conditions'
       })
     }
    

@@ -54,6 +54,8 @@ export class SalesreportComponent implements OnInit {
         });
         let i = 0;
         
+      } else {
+        this.filteredData = [];
       }
     });
   }

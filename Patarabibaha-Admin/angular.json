@@ -96,6 +96,9 @@
         },
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
+          "options": {
+            "port": 52502
+          },
           "configurations": {
             "production": {
               "browserTarget": "Patarabibaha-Admin:build:production"

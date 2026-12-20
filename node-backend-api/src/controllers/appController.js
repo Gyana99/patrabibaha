@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const db = require('../config/database');
+const branding = require('../services/brandingService');
 const config = require('../config/environment');
 const mail = require('../services/mailService');
 const php = require('../utils/php');
@@ -32,6 +33,9 @@ async function settings(req, res) {
       if (rows.length > 0) out[key] = key === 'bannerImageList' ? rows : rows[0];
       else out[key] = '[]';
     }
+    // Website branding travels with the settings the website already loads at start-up, so the
+    // site needs no extra request (GET /api/public/branding serves the same block).
+    out.branding = branding.publicView(await branding.load());
     return send(res, out);
   } catch (e) {
     return send(res, { error: {} }, 401);
@@ -92,10 +96,10 @@ async function mailChrome() {
   const site = config.mail.publicSiteUrl;
   const logo = await db.query('SELECT image FROM logo_table WHERE status = 1 LIMIT 1');
   const links = await db.query('SELECT * FROM social_media_links LIMIT 1');
-  if (!logo.length || !links.length) throw new HttpError(500, 'Attempt to read property on null', { expose: false });
+  if (!links.length) throw new HttpError(500, 'Attempt to read property on null', { expose: false });
   const l = links[0];
   return {
-    imageurl: `${site}storage/logo_image/${logo[0].image}`,
+    imageurl: `${site}storage/logo_image/${logo.length ? logo[0].image : ''}`,
     fb: l.facebook_link,
     in: l.insta_id,
     x: l.twitter_link,

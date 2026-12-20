@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import Swal from 'sweetalert2';
+import { memberFilterSql } from 'src/app/script/member-filter';
 
 @Component({
   selector: 'app-spotlight',
@@ -26,6 +27,7 @@ export class SpotlightComponent implements OnInit {
   offset = 1;
   pegination_required: boolean = false;
   currentFunction: string = 'female';
+  private filterSql: string = '';
   totalDataCount: any;
   totalFetchrecord: any;
   constructor(
@@ -59,6 +61,13 @@ export class SpotlightComponent implements OnInit {
     // this.getAllData(0, 10, true, search_text)
 
   }
+  fillter(event: any) {
+    this.filterSql = memberFilterSql(event, 'a.user_id');
+    this.page = 1;
+    this.offset = 1;
+    let _this: any = this;
+    _this[this.currentFunction](0, this.apiFetchRecordLimit);
+  }
   userpage(data: any) {
     this.router.navigate(['/user', data]);
   }
@@ -89,18 +98,19 @@ export class SpotlightComponent implements OnInit {
     let quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE a.user_status = 'Approved' AND a.user_gender = 'male' AND spotlight = 0
+      WHERE a.user_status = 'Approved' AND a.user_gender = 'male' AND spotlight = 0${this.filterSql}
       LIMIT ${limit} OFFSET ${start}`;
     if (loadSpecificData) {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         AND a.user_status = 'Approved' AND a.user_gender = 'male' AND spotlight = 0;
-       `;
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND a.user_status = 'Approved'
+      AND a.user_gender = 'male'
+      AND spotlight = 0${this.filterSql}`;
     }
 
 
@@ -146,18 +156,19 @@ export class SpotlightComponent implements OnInit {
     let quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE a.user_status = 'Approved' AND a.user_gender = 'female' AND a.spotlight = 0
+      WHERE a.user_status = 'Approved' AND a.user_gender = 'female' AND a.spotlight = 0${this.filterSql}
       LIMIT ${limit} OFFSET ${start}`;
     if (loadSpecificData) {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         AND  AND a.user_status = 'Approved' AND a.user_gender = 'male' AND spotlight = 0;
-       `;
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND a.user_status = 'Approved'
+      AND a.user_gender = 'female'
+      AND spotlight = 0${this.filterSql}`;
     }
 
 
@@ -209,6 +220,7 @@ export class SpotlightComponent implements OnInit {
   makespotlight(fname: any, lname: any, id: any) {
     Swal.fire({
       icon: 'question',
+      showCancelButton: true,
       text: 'Do you want to make ' + fname + ' ' + lname + ' as spotlight profile'
     }).then((responcer: any) => {
       if (responcer.isConfirmed) {
@@ -234,6 +246,8 @@ export class SpotlightComponent implements OnInit {
               //   this.male();
               // }
             });
+          } else {
+            Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
           }
         });
       }

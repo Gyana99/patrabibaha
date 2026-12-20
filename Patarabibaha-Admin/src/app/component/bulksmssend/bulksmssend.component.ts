@@ -233,50 +233,67 @@ export class BulksmssendComponent implements OnInit {
     this.offset =
       this.page * this.apiFetchRecordLimit - this.apiFetchRecordLimit;
   }
-  getAllData(
+  getAllData(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any) {
+    this.loadMembers('1 = 1', start, limit, loadSpecificData, search_text);
+  }
+  getAllOnlineData(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any) {
+    this.loadMembers("a.online_status = 1", start, limit, loadSpecificData, search_text);
+  }
+  getAllPublishedData(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any) {
+    this.loadMembers("a.status = 1", start, limit, loadSpecificData, search_text);
+  }
+  getAllUnpublishedData(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any) {
+    this.loadMembers("a.status = 0", start, limit, loadSpecificData, search_text);
+  }
+  getAllDeletedData(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any) {
+    this.loadMembers("a.deleted = 0", start, limit, loadSpecificData, search_text);
+  }
+  getAllApprovedData(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any) {
+    this.loadMembers("a.user_status = 'Approved'", start, limit, loadSpecificData, search_text);
+  }
+  getAllPendingData(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any) {
+    this.loadMembers("a.user_status = 'Pending'", start, limit, loadSpecificData, search_text);
+  }
+  getAllvaliduserData(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any) {
+    this.loadMembers("a.user_status = 'Approved' AND a.deleted = 1 AND a.status = 1", start, limit, loadSpecificData, search_text);
+  }
+  private loadMembers(
+    condition: string,
     start: number,
     limit: number,
-    loadSpecificData: boolean = false,
+    loadSpecificData: boolean,
     search_text?: any
   ) {
     this.pegination_required = true;
-    var quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
+    this.allId = [];
+    const search = loadSpecificData
+      ? `AND (a.user_id LIKE '%${search_text}%'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}'
+        OR b.auth_phone_no LIKE '%${search_text}%')`
+      : '';
+    const paging = loadSpecificData ? '' : `LIMIT ${limit} OFFSET ${start}`;
+    const quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      ORDER BY a.user_creation_date_time DESC
-      LIMIT ${limit} OFFSET ${start}`;
-
-    if (loadSpecificData) {
-      quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
-      FROM user_info AS a
-      LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         ORDER BY a.user_creation_date_time DESC
-       `;
-    }
-
-    
+      WHERE ${condition} ${search}
+      ORDER BY a.user_creation_date_time DESC ${paging}`;
 
     this.blockUI.start('Loading...');
-
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
       this.blockUI.stop();
-
       if (res.success && res['data'].length > 0) {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
-        
         this.tableData = res['data'];
       } else {
         this.collectionSize = 1;
+        this.totalDataCount = 0;
+        this.totalFetchrecord = 0;
         this.tableData = [];
       }
     });
   }
-
 }

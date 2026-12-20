@@ -18,7 +18,7 @@
         </div>
     </div>
 </div> -->
-<div class="border border-success p-4" style="background-color: white; ">
+<div class="border border-success p-4 text-break" style="background-color: white; ">
     <table>
         <!-- Row 1: User ID -->
         <tr>
@@ -79,7 +79,7 @@
                 <div class="kt-portlet__head-toolbar">
 
 
-                    <app-search (getSerachText)="getSearchText($event)" [search_btn]="true" [fillter_btn]="true"
+                    <app-search (getSerachText)="getSearchText($event)" [search_btn]="true" [fillter_btn]="false"
                         (clickSearch)="search($event)"></app-search>
                 </div>
             </div>

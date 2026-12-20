@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import * as CryptoJS from 'crypto-js';
 import { CommonService } from 'src/app/services/common.service';
 import { jsPDF } from 'jspdf';
+import { BrandingService } from 'src/app/services/branding.service';
 import * as _ from 'lodash';
 import { AgePipe } from 'src/app/customPipe/age.pipe';
 import * as moment from 'moment';
@@ -100,7 +101,8 @@ export class MatchpageComponent implements OnInit {
     private commonservice: CommonService,
     private AgePipe: AgePipe,
     private router: Router,
-    private ApiParameter: ApiParameterScript
+    private ApiParameter: ApiParameterScript,
+    private branding: BrandingService
   ) {}
 
   ngOnInit(): void {
@@ -159,15 +161,13 @@ export class MatchpageComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE
-      WHERE a.user_gender != '${this.gender}'
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND a.user_gender != '${this.gender}'
       AND a.user_status = 'Approved'
-      AND a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         ORDER BY a.user_creation_da'te_time DESC
-       `;
+      ORDER BY a.user_creation_date_time DESC`;
     }
 
 
@@ -320,7 +320,7 @@ export class MatchpageComponent implements OnInit {
     this.commonservice.generatemergepdf(param).subscribe((res: any) => {
 
       count++;
-      saveAs(res, 'choicemarriage.pdf');
+      saveAs(res, `${(this.branding.snapshot.general.shortName || this.branding.snapshot.general.websiteName || 'profiles').replace(/[^A-Za-z0-9_-]+/g, '-')}-profiles.pdf`);
       if (this.allIdForpdf.length == count) {
         this.ngOnInit();
       }
@@ -332,6 +332,7 @@ export class MatchpageComponent implements OnInit {
     if (this.allId.length == 0) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Select one user',
       });
     } else {
@@ -347,6 +348,8 @@ export class MatchpageComponent implements OnInit {
             icon: 'success',
             text: 'Mail send',
           });
+        } else {
+          Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
         }
       });
     }

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Second integration suite: password reset, document / site uploads, bulk actions and the
+ * Second integration suite: document / site uploads, bulk actions and the
  * admin-only hardening. Runs against the TEST database; every row it creates is removed.
  * Mail runs in log mode (nothing is sent).
  */
@@ -11,7 +11,6 @@ const request = require('supertest');
 const jwt = require('jsonwebtoken');
 const config = require('../../src/config/environment');
 const db = require('../../src/config/database');
-const mail = require('../../src/services/mailService');
 const { createApp } = require('../../src/app');
 
 const app = createApp();
@@ -43,7 +42,7 @@ beforeAll(async () => {
 afterAll(async () => {
   if (profileId) {
     for (const [t, c] of [['auth_user', 'auth_ID'], ['user_info', 'user_id'], ['user_religion', 'user_ID'], ['use_horoscope_upload', 'user_ID'],
-      ['use_payment_slip_upload', 'user_ID'], ['password_resets', 'profile_id']]) {
+      ['use_payment_slip_upload', 'user_ID'], ['email_notification_logs', 'recipient_user_id']]) {
       // eslint-disable-next-line no-await-in-loop
       await db.query(`DELETE FROM ${t} WHERE ${c} = ?`, [profileId]);
     }
@@ -52,41 +51,6 @@ afterAll(async () => {
   if (incomeIds.length) await db.query(`DELETE FROM annual_income WHERE id IN (${incomeIds.map(() => '?').join(',')})`, incomeIds);
   await db.close();
   fs.rmSync(config.uploads.path, { recursive: true, force: true });
-});
-
-describe('password reset by e-mail link', () => {
-  test('generate_reset_password stores a token and queues the mail (log mode)', async () => {
-    const before = mail.sentLog.length;
-    const r = await post('/generate_reset_password').send({ userID: email, application_url: 'http://localhost:4200/' });
-    expect(r.body).toEqual({ status: true, success: true, message: 'Please Check You Mail - Reset link generated successfully' });
-    await new Promise((res) => setTimeout(res, 300));
-    expect(mail.sentLog.length).toBe(before + 1);
-    expect(mail.sentLog[mail.sentLog.length - 1]).toMatchObject({ view: 'mail.resetLink', to: { address: email } });
-  });
-
-  test('unknown e-mail', async () => {
-    const r = await post('/generate_reset_password').send({ userID: 'nobody@nowhere.test', application_url: 'x' });
-    expect(r.body.message).toBe('Email not found. Please enter a valid email.');
-  });
-
-  test('token validator + reset_password + login with the new password', async () => {
-    const [row] = await db.query('SELECT token FROM password_resets WHERE profile_id = ? AND isTokenActive = 1', [profileId]);
-    const v = await request(app).get('/reset_password_token_validator').set('Authorization', `Bearer ${row.token}`);
-    expect(v.body).toMatchObject({ success: true, message: 'Token Validated Successfully!' });
-
-    const mismatch = await post('/reset_password', row.token).send({ password: 'A#1', confrim_password: 'B#2' });
-    expect(mismatch.status).toBe(404);
-    expect(mismatch.body.message).toBe('Enter Password Mismatch');
-
-    const ok = await post('/reset_password', row.token).send({ password: 'Reset#456', confrim_password: 'Reset#456' });
-    expect(ok.body).toEqual({ success: true, message: 'Password updated successfully' });
-
-    const reused = await post('/reset_password', row.token).send({ password: 'Again#1', confrim_password: 'Again#1' });
-    expect(reused.status).toBe(404); // token deactivated after use
-
-    const login = await post('/auth').send({ userID: email, password: 'Reset#456', login_date_time: '' });
-    expect(login.body.success).toBe(true);
-  });
 });
 
 describe('document uploads', () => {
@@ -108,7 +72,7 @@ describe('document uploads', () => {
     expect(r.body).toEqual({ success: true, message: 'File Uploaded Successfully' });
     const [row] = await db.query('SELECT image FROM logo_table WHERE created_At = ?', [tag]);
     expect(fs.existsSync(path.join(config.uploads.path, 'logo_image', row.image))).toBe(true);
-    expect((await post('/logoUplode', adminToken).send({ image: 'data:text/html;base64,PGgxPg==', date: tag })).body).toEqual({ success: false, message: 'Error' });
+    expect((await post('/logoUplode', adminToken).send({ image: 'data:text/html;base64,PGgxPg==', date: tag })).body).toEqual({ success: false, message: 'Please upload a valid image file (JPG, PNG, GIF or WEBP).' });
   });
 
   test('event image upload is admin only', async () => {

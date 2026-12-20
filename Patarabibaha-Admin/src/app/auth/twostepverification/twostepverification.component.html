@@ -1,4 +1,4 @@
-<a routerLink="/pass" class="btn1">← Back</a>
+<a routerLink="/auth/pass" class="btn1">← Back</a>
 <div class="d-flex justify-content-around p-4 vack">
     <div>
         <span class="text-light">ID: </span> <span class="text-light">{{ this.id}}</span>
@@ -11,7 +11,7 @@
 <div class="d-flex justify-content-around p-4">
 
     <div>
-        <input class="form-control" type="text" [(ngModel)]="firstdata" placeholder="Enter Password" [readonly]="false">
+        <input class="form-control" type="password" [(ngModel)]="firstdata" placeholder="Enter Password" [readonly]="false">
         <span class="text-danger">
             {{ firsterror }}
         </span>
@@ -23,7 +23,7 @@
 <h1>2nd Stap verification</h1>
 <div class="d-flex justify-content-around p-4">
     <div>
-        <input class="form-control" type="text" [(ngModel)]="seconddata" placeholder="Enter Password" [readonly]="second">
+        <input class="form-control" type="password" [(ngModel)]="seconddata" placeholder="Enter Password" [readonly]="second">
         <span class="text-danger">
             {{ seconderror }}
         </span>

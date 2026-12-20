@@ -51,8 +51,8 @@ export class StateComponent implements OnInit {
     this.allId = [];
     this.stategroup = new FormGroup({
       id: new FormControl('', []),
-      country_name: new FormControl(''),
-      name: new FormControl(''),
+      country_name: new FormControl('', [Validators.required]),
+      name: new FormControl('', [Validators.required]),
     });
     this.button = 'ADD';
     this.showCountry();
@@ -74,6 +74,7 @@ export class StateComponent implements OnInit {
     var quary = `SELECT *,
       COUNT(*) OVER () AS total_count
       FROM state
+      WHERE deleted = 0
       ORDER BY country_name ASC, name ASC
       LIMIT ${limit} OFFSET ${start}`;
 
@@ -81,13 +82,13 @@ export class StateComponent implements OnInit {
       quary = `SELECT *,
       COUNT(*) OVER () AS total_count
       FROM state
-      WHERE name = '${search_text}'
-         OR country_name = '${search_text}'
+      WHERE (name = '${search_text}'
+         OR country_name = '${search_text}')
+         AND deleted = 0
          ORDER BY name ASC
        `;
     }
 
-    console.log(quary);
 
     this.blockUI.start('Loading...');
 
@@ -133,7 +134,7 @@ export class StateComponent implements OnInit {
       if (res.success && res['data'].length > 0) {
         this.countryOption = res['data'].map((obj: any) => {
           //if (obj.status == 1) {
-          return { name: obj.name, id: obj.id };
+          return { name: obj.name, id: obj.id, iso2: obj.iso2 };
           // } else {
           // return null;
           // }
@@ -145,6 +146,16 @@ export class StateComponent implements OnInit {
     });
   }
 
+  /** country_id and country_code are mandatory columns of the state table. */
+  private countryColumns() {
+    const country = (this.countryOption || []).find(
+      (obj: any) => obj?.name == this.stategroup.value.country_name
+    );
+    return country
+      ? { country_id: country.id, country_code: country.iso2 || '' }
+      : {};
+  }
+
   adddata() {
     if (this.button == 'ADD') {
       if (this.stategroup.valid) {
@@ -152,11 +163,12 @@ export class StateComponent implements OnInit {
           data: {
             country_name: this.stategroup.value.country_name,
             name: this.stategroup.value.name,
+            ...this.countryColumns(),
             created_At: moment().format('YYYY-MM-DD HH:mm:ss'),
           },
         };
 
-        this.ApiParameter.savedata('state', updateData).subscribe(
+        this.ApiParameter.saveUnique('state', updateData, ['name', 'country_name']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -186,10 +198,11 @@ export class StateComponent implements OnInit {
           data: {
             country_name: this.stategroup.value.country_name,
             name: this.stategroup.value.name,
+            ...this.countryColumns(),
           },
           whereConditions: { id: this.stategroup.value.id },
         };
-        this.ApiParameter.updatedata('state', updateData).subscribe(
+        this.ApiParameter.updateUnique('state', updateData, ['name', 'country_name']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -205,6 +218,15 @@ export class StateComponent implements OnInit {
                 this.CommonService.coloumUpdated(update).subscribe(
                   (res: any) => {}
                 );
+                // cities are looked up by the state's name, so they follow a rename
+                this.ApiParameter.updatedata('city', {
+                  data: {
+                    state_name: updateData.data.name,
+                    country_name: updateData.data.country_name,
+                    ...this.countryColumns(),
+                  },
+                  whereConditions: { state_id: updateData.whereConditions.id },
+                }).subscribe(() => {});
                 this.ngOnInit();
               });
             } else {
@@ -237,6 +259,12 @@ export class StateComponent implements OnInit {
   }
 
   delete(id: any, name: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this state? Its cities are deleted too.',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('state', {
       whereConditions: { id: id },
@@ -244,17 +272,18 @@ export class StateComponent implements OnInit {
       this.blockUI.stop();
       if (res.success) {
         this.ApiParameter.deletedata('city', {
-          whereConditions: { state_name: name },
-        }).subscribe((res: any) => {
-          if (res.success) {
-            Swal.fire('Success', res.message, 'success').then(() => {
-              this.ngOnInit();
-            });
-          }
+          // by id: states of different countries can have the same name
+          whereConditions: { state_id: id },
+        }).subscribe(() => {
+          // "nothing deleted" only means that the state had no cities
+          Swal.fire('Success', 'Delete Successfully!', 'success').then(() => {
+            this.ngOnInit();
+          });
         });
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
   checkAll(e: any) {
@@ -383,13 +412,14 @@ export class StateComponent implements OnInit {
         if (r.isConfirmed) {
           let updateData = {
             data: {
-              deleted: 0,
+              deleted: 1,
+              status: 0,
             },
             type: 'Delete',
             whereConditions: this.allId,
           };
           this.ApiParameter.makeActinForMultipulData(
-            'country',
+            'state',
             updateData
           ).subscribe((res: any) => {
             if (res.success) {

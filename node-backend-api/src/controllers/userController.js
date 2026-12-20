@@ -4,7 +4,10 @@
 const crypto = require('crypto');
 const db = require('../config/database');
 const storage = require('../services/fileStorageService');
-const policy = require('../services/accessPolicy');
+const watermark = require('../services/watermarkService');
+const memberSync = require('../services/memberSyncService');
+const centralOutbox = require('../services/centralSync/outbox');
+const notifications = require('../services/emailNotificationService');
 const php = require('../utils/php');
 const { HttpError } = require('../utils/httpError');
 const { send } = require('../utils/response');
@@ -76,7 +79,9 @@ async function register(f, userId, age) {
     await tx.query('INSERT INTO user_religion (user_ID, user_religion, user_caste, user_subcaste, completed) VALUES (?, ?, ?, ?, 1)', [
       userId, f.religion, f.caste, f.subcaste,
     ]);
+    await centralOutbox.record(tx, { type: 'MEMBER_REGISTERED', userId, sourceTable: 'user_info', sourceId: userId });
   });
+  await memberSync.enqueue(userId); // copy to the other site (MEMBER_SYNC_*); never throws
 }
 
 function dbErrorMessage(e) {
@@ -97,6 +102,7 @@ async function addUserDataFirstApi(req, res) {
   if (Number(exists[0].c) !== 0) return send(res, { status: false, success: false, message: 'Email or Phone number already exists!' });
   try {
     await register(f, userId, age);
+    notifications.sendRegistrationEmail(userId); // queued; never throws or delays the answer
     return send(res, { status: true, success: true, profileID: userId, message: 'Congratulations! Your Registration Done' });
   } catch (e) {
     return send(res, { status: false, success: false, message: dbErrorMessage(e) });
@@ -116,6 +122,7 @@ async function addUserDataFirstApi10(req, res) {
   if (Number(exists[0].c) === 0) {
     try {
       await register(f, userId, age);
+      notifications.sendRegistrationEmail(userId); // queued; never throws or delays the answer
       return send(res, { status: true, success: true, profileID: userId, message: 'Congratulations! Your Registration Done' });
     } catch (e) {
       return send(res, { status: false, success: false, message: dbErrorMessage(e) });
@@ -142,6 +149,8 @@ async function addUserDataSecondApi(req, res) {
   const u = await db.query('UPDATE user_info SET user_fname = ?, user_lname = ?, user_dob = ? WHERE user_id = ?', [fname, lname, dob, profileID]);
   const a = await db.query('UPDATE auth_user SET auth_name = ? WHERE auth_ID = ?', [`${str(fname)} ${str(lname)}`, profileID]);
   if (u.changedRows > 0 && a.changedRows > 0) {
+    await memberSync.enqueue(str(profileID), 'update'); // send the changed name / date of birth to the other site too
+    await centralOutbox.record(db, { type: 'PROFILE_UPDATED', userId: str(profileID), sourceTable: 'user_info', sourceId: str(profileID) });
     return send(res, { status: true, success: true, message: 'Congratulation! your account setup done' });
   }
   return send(res, { status: false, success: false, message: 'Data not Inserted Successfully !' });
@@ -161,6 +170,8 @@ async function fatchAllaDataByUserId(req, res) {
     if (!authUser) throw new Error('Attempt to read property "auth_phone_no" on null');
     if (!userInfo) throw new Error('Attempt to assign property "user_phone_no" on null');
     userInfo.user_phone_no = authUser.auth_phone_no;
+    // This route is public: never send the login OTP (or any other configured secret column).
+    for (const c of config.security.sensitiveColumns) delete userInfo[c];
     const edu = await first('SELECT * FROM user_education_occupations WHERE user_ID = ? LIMIT 1', [userid]);
     const religion = await first('SELECT * FROM user_religion WHERE user_ID = ? LIMIT 1', [userid]);
     const about = await first('SELECT * FROM user_about WHERE user_ID = ? LIMIT 1', [userid]);
@@ -226,6 +237,8 @@ async function uploadImage(req, res) {
   ]);
   const filePath = storage.safePath('.', generated);
   logger.info(`Profile photo saved: ${filePath}`);
+  // Keep the original aside and draw the website watermark on the public copy.
+  await watermark.onPhotoUploaded(generated);
   const location = { file_url: `${config.appUrl.replace(/\/+$/, '')}/storage/${generated}` };
   if (isAdmin(req)) Object.assign(location, { folder: storage.safePath('.'), file_path: filePath });
   return send(res, { success: true, message: 'File Uploaded Successfully', data: row, ...location });
@@ -245,31 +258,40 @@ function planEndingDate(days) {
   return php.phpDate('Y-m-d h:i:s', php.addDays(base, Number(days)));
 }
 
+/**
+ * Admin "Approve & Activate": approves the member and gives the default plan (counters + plan row).
+ * One transaction, and the member row is locked first: an unknown member, or one that already has a
+ * plan (second click, second admin), is refused before anything is written, so the plan counters
+ * are never added twice.
+ */
 async function userActivation(req, res) {
-  const id = opt(req.input, 'id', '');
+  const id = String(opt(req.input, 'id', '') ?? '').trim();
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return send(res, { status: false, success: false, message: 'Invalid member ID' });
   const plan = await defaultPlan();
   const counters = [id, plan.membership_plan_no_of_photo, plan.membership_plan_of_send_message, plan.membership_plan_no_of_horscope,
     plan.membership_plan_no_of_contact, plan.membership_plan_show_contact_number_other, plan.membership_plan_chating, plan.membership_plan_visibility];
   const cols = '(user_id, photoviwe, sendmessage, horscope, contact_view, contact_view_other, chating, profile_viwe) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
-  await db.query(`INSERT INTO edited_plan_details ${cols}`, counters);
-  await db.query(`INSERT INTO plan_details ${cols}`, counters);
 
-  const user = await db.query('SELECT * FROM user_info WHERE user_id = ?', [id]);
-  const hasPlan = await db.query('SELECT 1 FROM user_plan_deatils WHERE user_id = ? LIMIT 1', [id]);
-  if (hasPlan.length) return send(res, { status: false, success: false, message: 'Defult Plan Added' });
+  const out = await db.transaction(async (tx) => {
+    const user = await tx.query('SELECT user_id, user_email FROM user_info WHERE user_id = ? FOR UPDATE', [id]);
+    if (!user.length) return { success: false, message: 'Member not found.' };
+    const hasPlan = await tx.query('SELECT 1 FROM user_plan_deatils WHERE user_id = ? LIMIT 1', [id]);
+    if (hasPlan.length) return { success: false, message: 'This member is already activated and has a membership plan.' };
 
-  const valid = planEndingDate(plan.membership_plan_validity_date);
-  const upd = await db.query(
-    "UPDATE user_info SET user_membership_plan_type = ?, user_ready_for_active_account = 0, user_membership_plan_active = 1, user_status = 'Approved' WHERE user_id = ?",
-    [plan.membership_plan_type, id]
-  );
-  if (!user.length) throw new HttpError(500, 'Undefined array key 0', { expose: false });
-  const ins = await db.query(
-    'INSERT INTO user_plan_deatils (user_id, user_email, user_plan_type, user_plan_id, plan_ending_date) VALUES (?, ?, ?, ?, ?)',
-    [id, user[0].user_email, plan.membership_plan_type, plan.membership_plan_id, valid]
-  );
-  if (upd.changedRows > 0 && ins.affectedRows > 0) return send(res, { status: true, success: true, message: 'Update Successfully! ' });
-  return send(res, { status: false, success: false, message: 'Not Update Successfully! ' });
+    await tx.query(`INSERT INTO edited_plan_details ${cols}`, counters);
+    await tx.query(`INSERT INTO plan_details ${cols}`, counters);
+    await tx.query(
+      "UPDATE user_info SET user_membership_plan_type = ?, user_ready_for_active_account = 0, user_membership_plan_active = 1, user_status = 'Approved' WHERE user_id = ?",
+      [plan.membership_plan_type, id]
+    );
+    await tx.query(
+      'INSERT INTO user_plan_deatils (user_id, user_email, user_plan_type, user_plan_id, plan_ending_date) VALUES (?, ?, ?, ?, ?)',
+      [id, user[0].user_email, plan.membership_plan_type, plan.membership_plan_id, planEndingDate(plan.membership_plan_validity_date)]
+    );
+    await centralOutbox.record(tx, { type: 'MEMBER_APPROVED', userId: id, sourceTable: 'user_info', sourceId: id, req });
+    return { success: true, message: 'Member approved and the default plan activated.' };
+  });
+  return send(res, { status: out.success, ...out });
 }
 
 async function profileValidation(req, res) {
@@ -298,7 +320,13 @@ async function getAllDataById(req, res) {
     [str(id)]
   );
   if (!rows.length) return send(res, { status: false, success: false, message: 'No Match Found' });
-  const data = policy.stripSensitive(req, rows);
+  // The join includes auth_user: strip passwords / OTPs for every caller, admins included
+  // (no admin screen uses them, and a password hash has no business in the browser).
+  const data = rows.map((row) => {
+    const copy = { ...row };
+    for (const c of config.security.sensitiveColumns) delete copy[c];
+    return copy;
+  });
   return send(res, { status: true, success: true, data, message: `${data.length} records Match` });
 }
 
@@ -313,6 +341,7 @@ async function uplodeimageadmin(req, res) {
   }
   const name = `${str(id)}${php.uniqid()}.${parsed.ext}`;
   if (!(await storage.writeFile('.', name, parsed.buffer))) return send(res, { success: false, message: 'File could not be saved.' }, 500);
+  await watermark.onPhotoUploaded(name);
   await db.query(
     "INSERT INTO user_profile_images (user_ID, user_profile_images, user_feature_images, status, completed) VALUES (?, ?, ?, 'pending', 1)",
     [id, name, name]

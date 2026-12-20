@@ -4,6 +4,7 @@ import * as moment from 'moment';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import Swal from 'sweetalert2';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { readImageFile } from 'src/app/script/image-file';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -43,23 +44,16 @@ export class HomeiconComponent implements OnInit  {
   // }
 
   handleInputChange(e: any) {
-    var file = e.dataTransfer ? e.dataTransfer.files[0] : e.target.files[0];
-    var pattern = /image-*/;
-    var reader = new FileReader();
-    if (!file.type.match(pattern)) {
-      alert('invalid format');
-      return;
-    }
-    reader.onload = this._handleReaderLoaded.bind(this);
-    reader.readAsDataURL(file);
-  }
-  _handleReaderLoaded(e: any) {
-    let reader = e.target;
-    this.imageSrc = reader.result;
-    
+    readImageFile(e, (dataUrl) => {
+      this.imageSrc = dataUrl;
+    });
   }
 
   submit() {
+    if (!this.imageSrc) {
+      Swal.fire({ icon: 'error', text: 'Please choose an image.' });
+      return;
+    }
     this.CommonService.homeLogoUplode({ "image": this.imageSrc, 'date': moment().toISOString() }).subscribe((res: any) => {
       if (res.success) {
         Swal.fire({
@@ -83,9 +77,7 @@ export class HomeiconComponent implements OnInit  {
       // this.totalFetchrecord = offset+res['count']
       // this.totalCount = res['totalCount']
       // this.collectionSize = res['totalCount']
-      if (res.success && res['data'].length > 0) {
-        this.image = res['data'];
-      }
+      this.image = res.success ? res['data'] : [];
     })
   }
 
@@ -93,6 +85,7 @@ export class HomeiconComponent implements OnInit  {
 
     Swal.fire({
       icon: 'question',
+      showCancelButton: true,
       text: 'Do You Want to Delete'
     }).then((r: any) => {
       
@@ -117,6 +110,7 @@ export class HomeiconComponent implements OnInit  {
 
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want to Unpublish'
       }).then((r: any) => {
 
@@ -150,6 +144,7 @@ export class HomeiconComponent implements OnInit  {
     } else if (status == 0) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want to Publish'
       }).then((r: any) => {
 

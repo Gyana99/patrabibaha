@@ -148,7 +148,7 @@
                     <ng-container *ngIf="countele == 0">
                         <td colspan="5" class="text-center">NO DATA</td>
                     </ng-container>
-                    <tr *ngFor="let data of login_activity | fillter:['created_At']:filterText ; index as i">
+                    <tr *ngFor="let data of login_activity | fillter:['user_id']:filterText ; index as i">
 
                         <td>{{i+1}}</td>
                         <td>

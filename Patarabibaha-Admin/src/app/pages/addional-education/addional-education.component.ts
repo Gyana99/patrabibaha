@@ -51,7 +51,7 @@ export class AddionalEducationComponent implements OnInit {
     this.allId = [];
     this.additionaleducation = new FormGroup({
       id: new FormControl(''),
-      additional_education_name: new FormControl(''),
+      additional_education_name: new FormControl('', [Validators.required]),
     });
     this.button = 'Submit';
     this.getAllData(0, this.apiFetchRecordLimit);
@@ -78,9 +78,10 @@ export class AddionalEducationComponent implements OnInit {
             additional_education_date_time: moment().toISOString(),
           },
         };
-        this.ApiParameter.savedata(
+        this.ApiParameter.saveUnique(
           'additional_education',
-          updateData
+          updateData,
+          ['additional_education_name']
         ).subscribe((res: any) => {
           if (res.success) {
             Swal.fire({
@@ -91,7 +92,7 @@ export class AddionalEducationComponent implements OnInit {
             });
           } else {
             Swal.fire({
-              icon: 'success',
+              icon: 'warning',
               text: res.message,
             });
           }
@@ -111,9 +112,10 @@ export class AddionalEducationComponent implements OnInit {
           },
           whereConditions: { id: this.additionaleducation.value.id },
         };
-        this.ApiParameter.updatedata(
+        this.ApiParameter.updateUnique(
           'additional_education',
-          updateData
+          updateData,
+          ['additional_education_name']
         ).subscribe((res: any) => {
           if (res.success) {
             Swal.fire({
@@ -134,7 +136,7 @@ export class AddionalEducationComponent implements OnInit {
             });
           } else {
             Swal.fire({
-              icon: 'success',
+              icon: 'warning',
               text: res.message,
             });
           }
@@ -214,6 +216,12 @@ export class AddionalEducationComponent implements OnInit {
     });
   }
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('additional_education', {
       whereConditions: { id: data },
@@ -226,6 +234,7 @@ export class AddionalEducationComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
   publish(data: any, status: any) {

@@ -42,7 +42,7 @@ export class PrifixidComponent implements OnInit {
           });
         } else {
           Swal.fire({
-            icon: 'success',
+            icon: 'warning',
             text: res.message
           });
         }

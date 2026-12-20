@@ -44,7 +44,6 @@ export class AuthService {
   deactiveAutoLogout: any
   constructor(private http: HttpClient, private _router: Router) {
 
-    console.log("calling Auth services");
 
   }
 
@@ -72,7 +71,6 @@ export class AuthService {
 
   }
   public autoSignIn() {
-    console.log("AutoSignIn Time", moment().format());
     var authInfo = this.getAuthStatus();
     if (!authInfo) {
       return;
@@ -80,10 +78,8 @@ export class AuthService {
     const currentDate = Math.floor(new Date().getTime() / 1000);
     // Convert the current date and time to a Unix timestamp in seconds
     if (authInfo.expiration_date > currentDate) {
-      console.log("AUTO LOGIN SUCCESSFULL", authInfo);
       this.authentication(authInfo.id, authInfo.name, authInfo.email, true, authInfo.role, authInfo._refreshkey, authInfo.expiration_date)
     } else {
-      console.log("YOUR TOKEN EXPIRA ON " + moment(authInfo.expiration_date * 1000).format('llll'));
       this.admin.next(null)
       localStorage.clear()
 
@@ -92,7 +88,6 @@ export class AuthService {
   }
   public autoLogout(expiration_date: number) {
     const currentDate = Math.floor(new Date().getTime() / 1000);
-    console.log("activating Auto Logout", expiration_date);
     var delay = (expiration_date - currentDate) * 1000;
     this.deactiveAutoLogout = setTimeout(() => {
       this.logout()
@@ -126,7 +121,6 @@ export class AuthService {
     location.reload();
     localStorage.clear();
     if (this.deactiveAutoLogout) {
-      console.log("deactivating Auto Logout");
       clearTimeout(this.deactiveAutoLogout)
     }
     // })

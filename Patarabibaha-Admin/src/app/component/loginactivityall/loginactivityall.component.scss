@@ -7,7 +7,10 @@
 }
 .user-card .info {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   justify-content: space-between;
+  overflow-wrap: anywhere;
   margin-bottom: 10px;
 }
 .user-card .info span {

@@ -1,6 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
-import { Observable } from "rxjs";
+import { Observable, of } from "rxjs";
+import { switchMap } from "rxjs/operators";
 import Swal from "sweetalert2";
 import { ApiService } from "../services/api.service";
 import { AppService } from "../services/app.service";
@@ -25,6 +26,61 @@ export class ApiParameterScript {
         
     }
 
+
+    /** Same shape as an API "not successful" answer, so every screen's existing else branch can show it. */
+    private failure(err: any) {
+        const message = err?.status === 0
+            ? 'Cannot reach the server. Please check your connection and try again.'
+            : (typeof err?.error?.message === 'string' && err.error.message) || 'Something went wrong. Please try again.'
+        return { success: false, status: false, data: [], message }
+    }
+
+    /** Passes the answer on; a failed request becomes a normal { success: false, message } answer. */
+    private relay(observer: any) {
+        return {
+            next: (res: any) => {
+                observer.next(res);
+                observer.complete();
+            },
+            error: (err: any) => {
+                observer.next(this.failure(err));
+                observer.complete();
+            }
+        }
+    }
+
+    /** Like savedata, but refuses a blank name or one that already exists (all `keys` columns equal). */
+    public saveUnique(db: string, apiData: any, keys: string[]): Observable<any> {
+        return this.whenUnique(db, apiData, keys, () => this.savedata(db, apiData))
+    }
+
+    /** Like updatedata, but refuses a blank name or one that another record already uses. */
+    public updateUnique(db: string, apiData: any, keys: string[]): Observable<any> {
+        return this.whenUnique(db, apiData, keys, () => this.updatedata(db, apiData))
+    }
+
+    private whenUnique(db: string, apiData: any, keys: string[], write: () => Observable<any>): Observable<any> {
+        const whereConditions: any = {}
+        for (const key of keys) {
+            const value = typeof apiData.data[key] === 'string' ? apiData.data[key].trim() : apiData.data[key]
+            if (value === '' || value === null || value === undefined) {
+                return of({ success: false, status: false, data: [], message: 'Please fill in all fields.' })
+            }
+            apiData.data[key] = value
+            whereConditions[key] = value
+        }
+        // a record hidden by the bulk delete of these screens does not block its name
+        if (['country', 'state', 'city'].includes(db)) whereConditions.deleted = 0
+        const ownId = apiData.whereConditions?.id
+        return this.fetchdata(db, { projection: ['*'], whereConditions }).pipe(
+            switchMap((res: any) => {
+                const taken = res.success && res.data.some((row: any) => ownId === undefined || row.id != ownId)
+                return taken
+                    ? of({ success: false, status: false, data: [], message: `"${apiData.data[keys[0]]}" already exists.` })
+                    : write()
+            })
+        )
+    }
 
     /**
       * {
@@ -66,14 +122,14 @@ export class ApiParameterScript {
                         observer.complete();
                     }, (err: any) => {
                         this.blockUI.stop()
-                        observer.next(err);
+                        observer.next(this.failure(err));
                         observer.complete();
                     }
                 )
             } catch (error) {
                 this.blockUI.stop()
                 
-                observer.next(error);
+                observer.next(this.failure(error));
                 observer.complete();
             }
         });
@@ -102,13 +158,10 @@ export class ApiParameterScript {
             try {
                 apiData['table'] = db;
                 const encryptedData = this.cryptography.encryptData(apiData)
-                this.apiservices.update(encryptedData).subscribe((res: any) => {
-                    observer.next(res);
-                    observer.complete();
-                })
+                this.apiservices.update(encryptedData).subscribe(this.relay(observer))
             } catch (error) {
                 
-                observer.next(error);
+                observer.next(this.failure(error));
                 observer.complete();
             }
         });
@@ -154,17 +207,14 @@ export class ApiParameterScript {
                 
 
                 const encryptedData = this.cryptography.encryptData(apiData)
-                this.apiservices.save(encryptedData).subscribe((res: any) => {
-                    observer.next(res);
-                    observer.complete();
-                })
+                this.apiservices.save(encryptedData).subscribe(this.relay(observer))
                 // } else {
                 //     observer.next({ "success": false, "message": "Permission Denied To Save Date" });
                 //     observer.complete();
                 // }
             } catch (error) {
                 
-                observer.next(error);
+                observer.next(this.failure(error));
                 observer.complete();
             }
         });
@@ -195,17 +245,14 @@ export class ApiParameterScript {
                 // if (appConfig['roleConfig'][getrole] && (outh && outhForDelete)) {
                 //     apiData['loginInfo'] = loginInfo;
                 const encryptedData = this.cryptography.encryptData(apiData)
-                this.apiservices.delete(encryptedData).subscribe((res: any) => {
-                    observer.next(res);
-                    observer.complete();
-                })
+                this.apiservices.delete(encryptedData).subscribe(this.relay(observer))
                 // } else {
                 //     observer.next({ "success": false, "message": "Permission Denied for Delete Operation" });
                 //     observer.complete();
                 // }
             } catch (error) {
                 
-                observer.next(error);
+                observer.next(this.failure(error));
                 observer.complete();
             }
         });
@@ -257,14 +304,14 @@ export class ApiParameterScript {
                         }
 
                     }, (err: any) => {
-                        observer.next({ success: false, message: err });
+                        observer.next(this.failure(err));
                         observer.complete();
                     }
                 )
 
             } catch (error) {
                 
-                observer.next(error);
+                observer.next(this.failure(error));
                 observer.complete();
             }
         });
@@ -292,17 +339,14 @@ export class ApiParameterScript {
                 // let outhForUpdate = appConfig['roleConfig'][getrole] ? appConfig['roleConfig'][getrole]['authorizationDBAcessForUpdate'] ? appConfig['roleConfig'][getrole]['authorizationDBAcessForUpdate'].includes(db) : false : false;
                 if (getrole) {
                     apiData['loginInfo'] = loginInfo;
-                    this.apiservices.deleteImage(apiData).subscribe((res: any) => {
-                        observer.next(res);
-                        observer.complete();
-                    })
+                    this.apiservices.deleteImage(apiData).subscribe(this.relay(observer))
                 } else {
                     observer.next({ "success": false, "message": "Permission Denied To Update Database" });
                     observer.complete();
                 }
             } catch (error) {
                 
-                observer.next(error);
+                observer.next(this.failure(error));
                 observer.complete();
             }
         });
@@ -329,14 +373,11 @@ export class ApiParameterScript {
         const simpleObservable = new Observable((observer) => {
             try {
 
-                this.apiservices.getprofile(apidata).subscribe((res: any) => {
-                    observer.next(res);
-                    observer.complete();
-                })
+                this.apiservices.getprofile(apidata).subscribe(this.relay(observer))
 
             } catch (error) {
                 
-                observer.next(error);
+                observer.next(this.failure(error));
                 observer.complete();
             }
         });
@@ -353,14 +394,11 @@ export class ApiParameterScript {
         const simpleObservable = new Observable((observer) => {
             try {
                 apidata['table'] = db;
-                this.apiservices.makeActinForMultipulData(apidata).subscribe((res: any) => {
-                    observer.next(res);
-                    observer.complete();
-                })
+                this.apiservices.makeActinForMultipulData(apidata).subscribe(this.relay(observer))
 
             } catch (error) {
                 
-                observer.next(error);
+                observer.next(this.failure(error));
                 observer.complete();
             }
         });
@@ -371,14 +409,11 @@ export class ApiParameterScript {
         const simpleObservable = new Observable((observer) => {
             try {
                 apidata['table'] = db;
-                this.apiservices.makeActinForMultipuldeleteData(apidata).subscribe((res: any) => {
-                    observer.next(res);
-                    observer.complete();
-                })
+                this.apiservices.makeActinForMultipuldeleteData(apidata).subscribe(this.relay(observer))
 
             } catch (error) {
                 
-                observer.next(error);
+                observer.next(this.failure(error));
                 observer.complete();
             }
         });

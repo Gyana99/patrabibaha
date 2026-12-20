@@ -27,6 +27,8 @@ export class SocialmediaComponent implements OnInit {
     updated_by: new FormControl('Admin'),
   });
 
+  private hasRow = false;
+
   constructor(
     private api: ApiService,
     private ApiParameter: ApiParameterScript
@@ -50,18 +52,15 @@ export class SocialmediaComponent implements OnInit {
           }).then(() => {
             this.ngOnInit();
           });
+        } else if (this.hasRow) {
+          Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
         } else {
-          this.socialMediaForm.patchValue({
-            id:'1',
-          })
-          let updateData = {
-            data: this.socialMediaForm.value,
-          };
-          this.ApiParameter.savedata('gotra', updateData).subscribe(
-            (res: any) => {
-
-            }
-          );
+          // First save: there is no row to update yet.
+          this.ApiParameter.savedata('social_media_links', {
+            data: { ...this.socialMediaForm.value, id: 1 },
+          }).subscribe((saved: any) => {
+            Swal.fire({ icon: saved?.success ? 'success' : 'warning', text: saved?.message }).then(() => this.ngOnInit());
+          });
         }
       }
     );
@@ -91,7 +90,8 @@ export class SocialmediaComponent implements OnInit {
     this.ApiParameter.fetchdata('social_media_links', apiData).subscribe(
       (res: any) => {
         
-        if (res.success) {
+        this.hasRow = res?.success && res['data']?.length > 0;
+        if (this.hasRow) {
           this.socialMediaForm.patchValue(res['data'][0]);
         }
       }

@@ -43,28 +43,13 @@ th {
   background-color: #f2f2f2;
 }
 
+/* Small screens: the tables keep their headings and scroll sideways inside .table-responsive. */
 @media only screen and (max-width: 600px) {
-  table {
-    border: 0;
+  .container {
+    padding: 0;
   }
-
-  table thead {
-    display: none;
-  }
-
-  table tr {
-    margin-bottom: 10px;
-    display: block;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    overflow: hidden;
-  }
-
-  table td {
-    display: block;
-    text-align: left;
-    width: 100%;
-    box-sizing: border-box;
+  th {
+    white-space: nowrap;
   }
 }
 .modal-body p {

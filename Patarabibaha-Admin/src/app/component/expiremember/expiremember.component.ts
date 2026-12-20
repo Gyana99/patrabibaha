@@ -121,6 +121,8 @@ export class ExpirememberComponent implements OnInit {
 
         this.tableData = res['data'];
         
+      } else {
+        this.tableData = [];
       }
     });
   }
@@ -168,16 +170,14 @@ export class ExpirememberComponent implements OnInit {
       Join user_info as b join user_plan_deatils as c on
           a.auth_ID = b.user_id
       AND b.user_id = c.user_id
-
-      WHERE
-      b.user_id = '${search_text}'
-      OR a.auth_ID = '${search_text}'
-      OR b.user_fname = '${search_text}'
-      OR b.user_lname = '${search_text}'
-      OR a.auth_phone_no like '%${search_text}%'
-      OR b.user_gender = '${search_text}'
-      AND c.active_status = 1 AND c.plan_ending_date < now()
-      `;
+      WHERE (b.user_id = '${search_text}'
+        OR a.auth_ID = '${search_text}'
+        OR b.user_fname = '${search_text}'
+        OR b.user_lname = '${search_text}'
+        OR a.auth_phone_no like '%${search_text}%'
+        OR b.user_gender = '${search_text}')
+      AND c.active_status = 1
+      AND c.plan_ending_date < now()`;
     }
     this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
@@ -187,6 +187,8 @@ export class ExpirememberComponent implements OnInit {
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.finaldata = res['data'];
         
+      } else {
+        this.finaldata = [];
       }
     });
   }
@@ -297,16 +299,14 @@ export class ExpirememberComponent implements OnInit {
           Quary = `select * , COUNT(*) OVER () AS total_count from auth_user as a Join
           user_info as b join user_plan_deatils as c on
           a.auth_ID = b.user_id AND b.user_id = c.user_id
-          where
-          b.user_id = '${search_text}'
-         OR a.auth_ID = '${search_text}'
-         OR b.user_fname = '${search_text}'
-         OR b.user_lname = '${search_text}'
-         OR a.auth_phone_no like '%${search_text}%'
-         OR b.user_gender = '${search_text}'
-         AND  c.active_status = 1
-         AND c.user_plan_type ='${free}'
-      `;
+          WHERE (b.user_id = '${search_text}'
+            OR a.auth_ID = '${search_text}'
+            OR b.user_fname = '${search_text}'
+            OR b.user_lname = '${search_text}'
+            OR a.auth_phone_no like '%${search_text}%'
+            OR b.user_gender = '${search_text}')
+          AND c.active_status = 1
+          AND c.user_plan_type ='${free}'`;
         }
         
         this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
@@ -319,8 +319,12 @@ export class ExpirememberComponent implements OnInit {
               10;
             this.finaldata = res['data'];
             
+          } else {
+            this.finaldata = [];
           }
         });
+      } else {
+        this.finaldata = [];
       }
     });
   }
@@ -346,16 +350,15 @@ export class ExpirememberComponent implements OnInit {
         if (loadSpecificData) {
           Quary = `select * from auth_user as a Join user_info as b join user_plan_deatils as c
         on a.auth_ID = b.user_id AND b.user_id = c.user_id
-        where
-        b.user_id = '${search_text}'
-        OR a.auth_ID = '${search_text}'
-        OR b.user_fname = '${search_text}'
-        OR b.user_lname = '${search_text}'
-        OR a.auth_phone_no like '%${search_text}%'
-        OR b.user_gender = '${search_text}'
-        AND c.active_status = 1 AND c.user_plan_type <>'${free}'
-        ORDER BY b.user_creation_date_time DESC
-        ;`;
+        WHERE (b.user_id = '${search_text}'
+          OR a.auth_ID = '${search_text}'
+          OR b.user_fname = '${search_text}'
+          OR b.user_lname = '${search_text}'
+          OR a.auth_phone_no like '%${search_text}%'
+          OR b.user_gender = '${search_text}')
+        AND c.active_status = 1
+        AND c.user_plan_type <>'${free}'
+        ORDER BY b.user_creation_date_time DESC`;
         }
         
         this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
@@ -368,8 +371,12 @@ export class ExpirememberComponent implements OnInit {
               10;
             this.finaldata = res['data'];
             
+          } else {
+            this.finaldata = [];
           }
         });
+      } else {
+        this.finaldata = [];
       }
     });
   }
@@ -410,6 +417,7 @@ export class ExpirememberComponent implements OnInit {
     if (this.allId.length == 0) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Select one user',
       });
     } else {
@@ -419,12 +427,13 @@ export class ExpirememberComponent implements OnInit {
       };
       
 
-      this.CommonService.expiredMail(param).subscribe((res: any) => {});
-      Swal.fire({
-        icon: 'success',
-        text: 'Mail send',
-      }).then(() => {
-        this.ngOnInit();
+      this.CommonService.expiredMail(param).subscribe(() => {
+        Swal.fire({
+          icon: 'success',
+          text: 'Mail sent',
+        }).then(() => {
+          this.ngOnInit();
+        });
       });
     }
 

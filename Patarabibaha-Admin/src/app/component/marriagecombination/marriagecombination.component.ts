@@ -4,6 +4,7 @@ import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { Router } from '@angular/router';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import Swal from 'sweetalert2';
+import { forkJoin } from 'rxjs';
 import * as moment from 'moment';
 
 @Component({
@@ -87,10 +88,11 @@ export class MarriagecombinationComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE a.user_id = '${search_text}'
+      WHERE (a.user_id = '${search_text}'
          OR b.auth_ID = '${search_text}'
          OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}';
+         OR a.user_lname = '${search_text}')
+         AND a.user_id <> '${this.urlid}' AND a.user_gender <> '${this.gender}' AND a.marriage_status = 0;
        `;
     }
 
@@ -117,57 +119,37 @@ export class MarriagecombinationComponent implements OnInit {
 
   combine(data:any){
     Swal.fire({
-      html: `
-      <textarea name="" id="success"  cols="30" rows="10" placeholder="Right if any success story"></textarea>
-    `,
+      title: 'Mark as married?',
+      input: 'textarea',
+      inputPlaceholder: 'Write the success story, if any',
+      showCancelButton: true,
     }).then((con:any)=>{
-      var val :any =document.getElementById('success');
-
-
-      if(con.isConfirmed){
-        let updateData = {
-          "data": {
-            "marriage_status": 1,
-          },
-          "whereConditions": { user_id: data }
+      if (!con.isConfirmed) return;
+      const married = { data: { marriage_status: 1 } };
+      const isMale = String(this.gender).toLowerCase() == 'male';
+      const story = {
+        data: {
+          male_userId: isMale ? this.urlid : data,
+          female_userId: isMale ? data : this.urlid,
+          story: (con.value || '').trim(),
+          created_At: moment().toISOString(),
+        },
+      };
+      this.blockUI.start('Saving...');
+      forkJoin([
+        this.ApiParameter.updatedata('user_info', { ...married, whereConditions: { user_id: data } }),
+        this.ApiParameter.updatedata('user_info', { ...married, whereConditions: { user_id: this.urlid } }),
+        this.ApiParameter.savedata('success_story', story),
+      ]).subscribe((answers: any[]) => {
+        this.blockUI.stop();
+        const failed = answers.find((res: any) => !res?.success);
+        if (failed) {
+          Swal.fire({ icon: 'warning', text: failed.message || 'Something went wrong. Please try again.' });
+        } else {
+          Swal.fire({ icon: 'success', text: 'Marriage saved' }).then(() => this.router.navigate(['/marriage']));
         }
-        this.ApiParameter.updatedata('user_info', updateData).subscribe((res: any) => {
-
-        })
-        let updateData1 = {
-          "data": {
-            "marriage_status": 1,
-          },
-          "whereConditions": { user_id: this.urlid }
-        }
-        this.ApiParameter.updatedata('user_info', updateData1).subscribe((res: any) => {
-
-        })
-          if(this.gender == 'male'){
-            // let  marrieddata = {
-            //   "data": {
-            //     "male_userId": this.gotragroup.value.name,
-            //     "female_userId": this.gotragroup.value.name,
-            //     "story": this.gotragroup.value.name,
-            //     "created_At": moment().toISOString()
-            //   },
-            // }
-
-            this.ApiParameter.savedata('gotra', updateData).subscribe((res: any) => {
-
-              if (res.success) {
-
-              } })
-          }else{
-
-          }
-      }
-
-
-
-    })
-
-
+      });
+    });
   }
 
 }

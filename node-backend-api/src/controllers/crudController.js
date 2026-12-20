@@ -11,13 +11,17 @@
  */
 const db = require('../config/database');
 const qb = require('../helpers/queryBuilder');
+const { afterGenericUpdate, afterGenericSave } = require('../services/centralSync/hooks');
 const policy = require('../services/accessPolicy');
 const php = require('../utils/php');
 const config = require('../config/environment');
 const logger = require('../utils/logger');
+const notifications = require('../services/emailNotificationService');
 const { send, sendEncrypted } = require('../utils/response');
 const { decryptedBody, opt } = require('../helpers/input');
-const { isAdmin } = require('../middleware/jwtAuth');
+const { isAdmin, isSuperAdmin } = require('../middleware/jwtAuth');
+const { checkMemberWrite } = require('../services/memberWriteGuard');
+const story = require('../services/successStoryService');
 
 const UNAUTHORIZED = { status: false, success: false, message: 'Unauthorized Access' };
 
@@ -45,8 +49,8 @@ function whereColumns(w, out = []) {
   return out;
 }
 
-function touchesSensitive(req, ...colLists) {
-  if (isAdmin(req)) return false;
+function touchesSensitive(req, table, ...colLists) {
+  if (isAdmin(req) && (String(table).toLowerCase() !== 'admin' || isSuperAdmin(req))) return false;
   const sens = config.security.sensitiveColumns.map((c) => c.toLowerCase());
   return colLists.flat().some((c) => sens.includes(String(c).split('.').pop().toLowerCase()));
 }
@@ -55,10 +59,23 @@ function tableAllowed(req, table) {
   return policy.canAccessTable(req, table);
 }
 
+function writeAllowed(req, table, op, data) {
+  return policy.canWriteTable(req, table, { op, data });
+}
+
 /** PHP empty() */
 const empty = (v) => php.phpEmpty(v);
 
 // ------------------------------------------------------------------ /fetch
+
+/**
+ * Order of master lists when the caller asks for none. Annual income: by the amount in lakhs
+ * (annual_income.annualincome: 0, 0.1 = 10 thousand, 1 = 1 lakh, 100 = 1 crore), never by the label
+ * or the id; rows without an amount (e.g. "Not disclosed") last.
+ */
+const DEFAULT_ORDER = {
+  annual_income: '`annualincome` IS NULL, `annualincome` ASC, `id` ASC',
+};
 
 async function fetch(req, res) {
   const errorBody = {
@@ -78,7 +95,7 @@ async function fetch(req, res) {
       return sendEncrypted(res, { status: false, success: false, message: 'You Provid Empty data', data: [], e: req.body || {} });
     }
     if (!tableAllowed(req, table)) return sendEncrypted(res, { ...UNAUTHORIZED, data: [] });
-    if (touchesSensitive(req, whereColumns(where), whereColumns(whereNot))) return sendEncrypted(res, { ...UNAUTHORIZED, data: [] });
+    if (touchesSensitive(req, table, whereColumns(where), whereColumns(whereNot))) return sendEncrypted(res, { ...UNAUTHORIZED, data: [] });
 
     // Laravel get([]) compiled "select  from ..." (SQL error) — callers must send a projection.
     if (Array.isArray(projection) && projection.length === 0) throw new Error('SQLSTATE[42000]: empty select list');
@@ -88,11 +105,12 @@ async function fetch(req, res) {
     let sql = `SELECT ${qb.projection(projection)} FROM ${db.escapeId(table)}`;
     if (useWhere) sql += qb.buildWhereClause(where, whereNot, params);
     if (!empty(orderBy)) sql += ` ORDER BY ${qb.quoteColumn(orderBy)} DESC`;
+    else if (DEFAULT_ORDER[table]) sql += ` ORDER BY ${DEFAULT_ORDER[table]}`;
     const lim = parseInt(limit, 10);
     const off = parseInt(offset, 10);
     sql += ` LIMIT ${Number.isFinite(lim) && lim >= 0 ? lim : 1000} OFFSET ${Number.isFinite(off) && off >= 0 ? off : 0}`;
 
-    const rows = policy.stripSensitive(req, await db.query(sql, params));
+    const rows = policy.stripSensitive(req, await db.query(sql, params), table);
     const total = await db.query(`SELECT COUNT(1) AS total_count FROM ${db.escapeId(table)}`);
     return sendEncrypted(res, {
       status: true,
@@ -123,13 +141,18 @@ async function save(req, res) {
   if (empty(data) || empty(table)) {
     return send(res, { status: false, success: false, message: 'Invalid request data' }, 400);
   }
-  if (!tableAllowed(req, table)) return send(res, UNAUTHORIZED);
+  if (!writeAllowed(req, table, 'insert', data)) return send(res, UNAUTHORIZED);
+  if (!php.truthy(isJsonData)) {
+    const guard = await checkMemberWrite(req, table, 'insert', data);
+    if (!guard.ok) return send(res, { status: false, success: false, message: guard.message });
+  }
 
   let response;
+  let inserted = null;
   try {
     await qb.assertTable(table);
     if (php.truthy(isJsonData)) {
-      if (touchesSensitive(req, whereColumns(where))) return send(res, UNAUTHORIZED);
+      if (touchesSensitive(req, table, whereColumns(where))) return send(res, UNAUTHORIZED);
       const params = [];
       const w = qb.buildWhereClause(where, [], params);
       const existing = await db.query(`SELECT * FROM ${db.escapeId(table)}${w} LIMIT 1`, params);
@@ -154,22 +177,27 @@ async function save(req, res) {
         const row = { json_data: JSON.stringify(data) };
         if (keys.length) row[keys[0]] = jsonDataID[keys[0]];
         else row[''] = null; // PHP inserted a "" column -> SQL error
-        if (touchesSensitive(req, Object.keys(row))) return send(res, UNAUTHORIZED);
+        if (touchesSensitive(req, table, Object.keys(row))) return send(res, UNAUTHORIZED);
         const { sql, params: p } = qb.compileInsert(table, row);
         await db.query(sql, p);
         response = { status: true, success: true, message: 'Save Successful' };
       }
     } else {
       const rows = Array.isArray(data) ? data : [data];
-      if (touchesSensitive(req, rows.flatMap((r) => (r && typeof r === 'object' ? Object.keys(r) : [])))) return send(res, UNAUTHORIZED);
+      if (touchesSensitive(req, table, rows.flatMap((r) => (r && typeof r === 'object' ? Object.keys(r) : [])))) return send(res, UNAUTHORIZED);
       const { sql, params } = qb.compileInsert(table, rows);
-      await db.query(sql, params);
+      const result = await db.query(sql, params);
+      if (rows.length === 1) inserted = { row: rows[0], id: result.insertId };
       response = { status: true, success: true, message: 'Save Successful' };
     }
   } catch (e) {
     response = { status: false, success: false, message: `Error: ${publicDbMessage(e)}` };
   }
-  return send(res, response);
+  send(res, response);
+  // E-mail about a new like / message / profile view; runs after the answer and never throws.
+  if (inserted) notifications.afterSave(req.auth, table, inserted.row, inserted.id);
+  if (inserted) afterGenericSave(req, table, inserted.row); // central sync (never throws)
+  return undefined;
 }
 
 /** Return the database error text Lumen exposed, without SQL text / bindings. */
@@ -188,16 +216,23 @@ async function update(req, res) {
   if (phpCountLoose(where) === 0 || php.looseEquals(table, '')) {
     return send(res, { status: false, success: false, message: 'You Provid Empty data' });
   }
-  if (!tableAllowed(req, table)) return send(res, UNAUTHORIZED);
-  if (data && typeof data === 'object' && touchesSensitive(req, whereColumns(where), Object.keys(data))) return send(res, UNAUTHORIZED);
+  if (!writeAllowed(req, table, 'update', data)) return send(res, UNAUTHORIZED);
+  if (data && typeof data === 'object' && touchesSensitive(req, table, whereColumns(where), Object.keys(data))) return send(res, UNAUTHORIZED);
   await qb.assertTable(table);
+  const guard = await checkMemberWrite(req, table, 'update', data, where);
+  if (!guard.ok) return send(res, { status: false, success: false, message: guard.message });
   const params = [];
   const set = qb.compileAssignments(data, params);
   const w = qb.buildWhereClause(where, [], params);
   const result = await db.query(`UPDATE ${db.escapeId(table)} SET ${set}${w}`, params);
   // Laravel returns the number of *changed* rows (PDO MYSQL_ATTR_FOUND_ROWS is off).
   const affected = result.changedRows !== undefined ? result.changedRows : result.affectedRows;
-  if (affected > 0) return send(res, { status: true, success: true, message: 'Update Successfully! ' });
+  if (affected > 0) {
+    send(res, { status: true, success: true, message: 'Update Successfully! ' });
+    notifications.afterUpdate(req.auth, table, data, where);
+    afterGenericUpdate(req, table, data, where); // central sync (never throws)
+    return undefined;
+  }
   return send(res, { status: false, success: false, error: affected, message: 'No Data Updated' });
 }
 
@@ -210,8 +245,10 @@ async function remove(req, res) {
   if (phpCountLoose(where) === 0 || php.looseEquals(table, '')) {
     return send(res, { status: false, success: false, message: 'You Provid Empty data' });
   }
-  if (!tableAllowed(req, table) || touchesSensitive(req, whereColumns(where))) return send(res, UNAUTHORIZED);
+  if (!writeAllowed(req, table, 'delete') || touchesSensitive(req, table, whereColumns(where))) return send(res, UNAUTHORIZED);
   await qb.assertTable(table);
+  const guard = await checkMemberWrite(req, table, 'delete', null, where);
+  if (!guard.ok) return send(res, { status: false, success: false, message: guard.message });
   const params = [];
   const w = qb.buildWhereClause(where, [], params);
   if (!w) return send(res, { status: false, success: false, message: 'Delete Unsuccessfully!' });
@@ -240,8 +277,8 @@ async function makeActinForMultipulData(req, res) {
   if (phpCountLoose(where) === 0 || php.looseEquals(table, '')) {
     return send(res, { status: false, success: false, message: 'You Provid Empty data' });
   }
-  if (!tableAllowed(req, table)) return send(res, UNAUTHORIZED);
-  if (data && typeof data === 'object' && touchesSensitive(req, Object.keys(data))) return send(res, UNAUTHORIZED);
+  if (!writeAllowed(req, table, 'update', data)) return send(res, UNAUTHORIZED);
+  if (data && typeof data === 'object' && touchesSensitive(req, table, Object.keys(data))) return send(res, UNAUTHORIZED);
   await qb.assertTable(table);
   const col = await idColumn(table);
   const ids = Array.isArray(where) ? where : Object.values(where);
@@ -266,7 +303,7 @@ async function makeActinForMultipuldeleteData(req, res) {
   if (phpCountLoose(where) === 0 || php.looseEquals(table, '')) {
     return send(res, { status: false, success: false, message: 'You Provid Empty data' });
   }
-  if (!tableAllowed(req, table)) return send(res, UNAUTHORIZED);
+  if (!writeAllowed(req, table, 'delete')) return send(res, UNAUTHORIZED);
   await qb.assertTable(table);
   const col = await idColumn(table);
   let last = 0;
@@ -305,19 +342,25 @@ async function unsecuredFatchquary(req, res) {
   }
   await qb.assertTable(table);
   const params = [];
-  let sql = `SELECT ${qb.projection(projection)} FROM ${db.escapeId(table)}`;
-  if (phpCountLoose(where) !== 0) sql += qb.buildWhereClause(where, [], params);
+  let cols = projection;
+  let filter = where;
+  if (table === story.TABLE) {
+    // the website may only read published stories, and only the columns it shows
+    const asked = Array.isArray(projection) ? projection.filter((c) => story.PUBLIC_COLUMNS.includes(c)) : [];
+    cols = asked.length ? asked : story.PUBLIC_COLUMNS;
+    filter = { ...(where && typeof where === 'object' && !Array.isArray(where) ? where : {}), status: 1 };
+  }
+  let sql = `SELECT ${qb.projection(cols)} FROM ${db.escapeId(table)}`;
+  if (phpCountLoose(filter) !== 0) sql += qb.buildWhereClause(filter, [], params);
   const rows = await db.query(sql, params);
   return send(res, { status: true, success: true, data: rows });
 }
 
 // ------------------------------------------------------------------ raw SQL endpoints
 
-async function runRawSelect(sql, { publicOnly, admin }) {
-  if (typeof sql === 'string' && /\b(CREATE|DROP|UPDATE|DELETE|INSERT|TRUNCATE|ALTER)\b/i.test(sql)) {
-    return { status: false, success: false, message: 'Unauthorized Access' };
-  }
-  const check = policy.checkRawSelect(sql, { publicOnly, admin });
+async function runRawSelect(sql, { publicOnly, admin, superAdmin = false }) {
+  const knownTables = publicOnly ? await qb.tableNames() : [];
+  const check = policy.checkRawSelect(sql, { publicOnly, admin, superAdmin, knownTables });
   if (!check.ok) {
     logger.warn(`Raw query refused (${check.reason})`);
     return { status: false, success: false, message: 'Unauthorized Access' };
@@ -326,6 +369,7 @@ async function runRawSelect(sql, { publicOnly, admin }) {
     const rows = await db.query(sql);
     return { status: true, success: true, data: Array.isArray(rows) ? rows : [] };
   } catch (e) {
+    logger.warn(`Raw query failed: ${e.sqlMessage || e.message}`);
     return { status: false, success: false, data: [], message: { errorInfo: [e.sqlState || 'HY000', e.errno || 0, e.sqlMessage || 'Query failed'] } };
   }
 }
@@ -335,7 +379,7 @@ async function dynaQuay(req, res) {
   const d = decryptedBody(req);
   if (d === null) return sendEncrypted(res, { status: false, success: false, message: 'Unauthorized Access' });
   const query = opt(d, 'query', '');
-  const out = await runRawSelect(query, { publicOnly: false, admin: isAdmin(req) });
+  const out = await runRawSelect(query, { publicOnly: false, admin: isAdmin(req), superAdmin: isSuperAdmin(req) });
   if (out.data) out.data = policy.stripSensitive(req, out.data);
   return sendEncrypted(res, out);
 }

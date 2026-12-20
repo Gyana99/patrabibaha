@@ -49,11 +49,11 @@ export class DeletedatashowComponent implements OnInit {
       LIMIT ${limit} OFFSET ${start}`;
       if (loadSpecificData) {
         Quary = `select * ,COUNT(*) OVER () AS total_count from user_delete_request
-        where states = 1 AND
-      OR user_name = '${search_text}'
-      OR user_phone_number = '${search_text}'
-      OR user_whatsapp_number = '${search_text}'
-      OR user_id  = '${search_text}'`
+        WHERE (user_name = '${search_text}'
+          OR user_phone_number = '${search_text}'
+          OR user_whatsapp_number = '${search_text}'
+          OR user_id  = '${search_text}')
+        AND states = 1`
       }
     this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
       
@@ -63,6 +63,8 @@ export class DeletedatashowComponent implements OnInit {
         this.collectionSize = Math.ceil(res['data'][0].total_count/this.apiFetchRecordLimit)*10;
         this.tableData = res['data'];
         
+      } else {
+        this.tableData = [];
       }
     });
   }

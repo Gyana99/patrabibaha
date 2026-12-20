@@ -82,3 +82,36 @@
   }
 }
 
+
+/* ---- advertisement form / list ---- */
+.adv-preview {
+  border: 1px dashed #ced4da;
+  border-radius: 6px;
+  background: #f8f9fa;
+  padding: 8px;
+  text-align: center;
+  img {
+    max-width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+  }
+}
+.adv-thumb {
+  height: 70px;
+  width: auto;
+  max-width: 220px;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.adv-link-cell {
+  max-width: 260px;
+  word-break: break-all;
+  font-size: 13px;
+}
+.adv-actions {
+  white-space: nowrap;
+  .btn {
+    margin: 0 2px;
+    padding: 2px 8px;
+  }
+}

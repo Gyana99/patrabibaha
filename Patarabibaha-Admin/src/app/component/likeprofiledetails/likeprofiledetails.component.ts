@@ -49,7 +49,7 @@ export class LikeprofiledetailsComponent implements OnInit {
       let bytes = CryptoJS.AES.decrypt(res.id, encryptSecretKey);
       let data =  JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
       this.user_id = data;
-      this.alldata(this.user_id,0,this.collectionSize);
+      this.alldata(0, this.collectionSize);
       this.getDataFromUserInfo(this.user_id);
     });
   }
@@ -80,7 +80,7 @@ export class LikeprofiledetailsComponent implements OnInit {
   userpage(data: any) {
     this.router.navigate(['/user', data]);
   }
-  alldata(data:any,start: number, limit: number, loadSpecificData: boolean = false, search_text?: any){
+  alldata(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any){
 
 
     let quary = `SELECT a.*, b.user_fname , b.user_lname ,
@@ -88,7 +88,7 @@ export class LikeprofiledetailsComponent implements OnInit {
     FROM user_like AS a
     LEFT JOIN user_info AS b ON a.liked_by_profile_id = b.user_id
     LEFT JOIN auth_user AS c ON a.liked_by_profile_id = c.auth_ID
-    WHERE a.isLiked = 1 AND a.liked_by_profile_id = '${data}'
+    WHERE a.isLiked = 1 AND a.liked_by_profile_id = '${this.user_id}'
     ORDER BY a.id DESC
     LIMIT ${limit} OFFSET ${start}`;
     if (loadSpecificData) {
@@ -97,13 +97,14 @@ export class LikeprofiledetailsComponent implements OnInit {
     FROM user_like AS a
     LEFT JOIN user_info AS b ON a.liked_by_profile_id = b.user_id
     LEFT JOIN auth_user AS c ON a.liked_by_profile_id = c.auth_ID
-    WHERE a.isLiked = 1 AND a.liked_by_profile_id = '${data}'
-    ORDER BY a.id DESC
-    WHERE a.liked_by_profile_id = '${search_text}'
-     OR c.auth_ID = '${search_text}'
-     OR b.user_fname = '${search_text}'
-     OR b.user_lname = '${search_text}'
-     OR c.auth_phone_no like '%${search_text}%'`;
+      WHERE (a.liked_by_profile_id = '${search_text}'
+        OR c.auth_ID = '${search_text}'
+        OR b.user_fname = '${search_text}'
+        OR b.user_lname = '${search_text}'
+        OR c.auth_phone_no like '%${search_text}%')
+      AND a.isLiked = 1
+      AND a.liked_by_profile_id = '${this.user_id}'
+      ORDER BY a.id DESC`;
     }
 
     

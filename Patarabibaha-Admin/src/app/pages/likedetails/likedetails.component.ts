@@ -50,21 +50,21 @@ export class LikedetailsComponent implements OnInit {
     this.allId = [];
     this.likedetalis = new FormGroup({
       id: new FormControl('', []),
-      Like_name: new FormControl(''),
+      Like_name: new FormControl('', [Validators.required]),
     });
     this.getlikeData(0, this.apiFetchRecordLimit);
   }
   addlike() {
     if (this.likedetalis.valid) {
 
-      if (this.likedetalis.value.id == '') {
+      if (!this.likedetalis.value.id) {
         let updateData = {
           data: {
             Like_name: this.likedetalis.value.Like_name,
             created_At: moment().toISOString(),
           },
         };
-        this.ApiParameter.savedata('like_detalis', updateData).subscribe(
+        this.ApiParameter.saveUnique('like_detalis', updateData, ['Like_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -77,7 +77,7 @@ export class LikedetailsComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -91,7 +91,7 @@ export class LikedetailsComponent implements OnInit {
           },
           whereConditions: { id: this.likedetalis.value.id },
         };
-        this.ApiParameter.updatedata('like_detalis', updateData).subscribe(
+        this.ApiParameter.updateUnique('like_detalis', updateData, ['Like_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -110,7 +110,7 @@ export class LikedetailsComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }

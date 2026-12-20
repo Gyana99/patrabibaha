@@ -1,27 +1,33 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, catchError, map, of, shareReplay } from 'rxjs';
-import { environment } from 'src/environments/environment';
+import { Observable } from 'rxjs';
+import { BrandingService } from './branding.service';
 
-/** Logo published on the admin Logo page, shared by the side nav and the top bar. */
+/**
+ * Logos of the admin panel (side nav, top bar, sign-in page).
+ * Kept for the existing templates; the values come from Website Branding (BrandingService).
+ */
 @Injectable({ providedIn: 'root' })
 export class LogoService {
-  readonly fallbackLogo = 'assets/images/patarabibaha-logo.png';
+  readonly fallbackLogo: string;
+  /** Expanded side bar / top bar logo. */
+  readonly logoUrl$: Observable<string>;
+  /** Collapsed side bar logo. */
+  readonly collapsedLogoUrl$: Observable<string>;
+  /** Sign-in page logo. */
+  readonly loginLogoUrl$: Observable<string>;
+  /** Website name. */
+  readonly name$: Observable<string>;
 
-  readonly logoUrl$: Observable<string> = this.http.get<any>(environment.baseApiURL + 'setting').pipe(
-    map((config) => {
-      const image = config?.logoList?.image;
-      return image ? environment.filePath + 'storage/logo_image/' + image : this.fallbackLogo;
-    }),
-    catchError(() => of(this.fallbackLogo)),
-    shareReplay(1)
-  );
-
-  constructor(private http: HttpClient) { }
+  constructor(private branding: BrandingService) {
+    this.fallbackLogo = branding.fallbackLogo;
+    this.logoUrl$ = branding.adminLogo$;
+    this.collapsedLogoUrl$ = branding.collapsedLogo$;
+    this.loginLogoUrl$ = branding.loginLogo$;
+    this.name$ = branding.name$;
+  }
 
   /** (error) handler for logo images. */
   useFallback(event: Event): void {
-    const img = event.target as HTMLImageElement;
-    if (!img.src.endsWith(this.fallbackLogo)) img.src = this.fallbackLogo;
+    this.branding.useFallback(event);
   }
 }

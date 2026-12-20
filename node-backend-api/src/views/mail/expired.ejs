@@ -179,24 +179,24 @@
         </div>
         <p class="content">Your membership has expired. Please note that due to the expiration of your membership, you may not have
             access to certain features. We kindly request you to renew your membership and utilize India's No1 matrimonial
-            choicemarriage.com. Choose your best option on the site.</p>
+            <%= locals.brandHost %>. Choose your best option on the site.</p>
 
-        <p class="content">Best Regards,<br><span style="color: green;">Choicemarriage Team</span></p>
+        <p class="content">Best Regards,<br><span style="color: green;"><%= locals.brandSignature %></span></p>
 
         <div class="update-image-container">
             <img src="<%= locals.membershipimg %>" alt="Membership Image" class="update-image">
         </div>
 
         <p style="text-align: center;">
-            <a href="https://choicemarriage.com/subscription/plan" class="cta-button">UPGRADE NOW</a>
+            <a href="<%= locals.brandSiteUrl %>/subscription/plan" class="cta-button">UPGRADE NOW</a>
         </p>
 
         <div class="social-icons" style="background-image: url(<%= locals.foter %>);">
-            <a href="<%= locals.fb %>"><img src="https://choicemarriage.com/storage/facebook.png" alt="Facebook"></a>
-            <a href="<%= locals.in %>"><img src="https://choicemarriage.com/storage/instagram.png" alt="Instagram"></a>
-            <a href="<%= locals.ld %>"><img src="https://choicemarriage.com/storage/linkedin.png" alt="LinkedIn"></a>
-            <a href="<%= locals.yt %>"><img src="https://choicemarriage.com/storage/youtube.png" alt="YouTube"></a>
-            <a href="<%= locals.x %>"><img src="https://choicemarriage.com/storage/x.png" alt="X"></a>
+            <a href="<%= locals.fb %>"><img src="<%= locals.brandStorageUrl %>/facebook.png" alt="Facebook"></a>
+            <a href="<%= locals.in %>"><img src="<%= locals.brandStorageUrl %>/instagram.png" alt="Instagram"></a>
+            <a href="<%= locals.ld %>"><img src="<%= locals.brandStorageUrl %>/linkedin.png" alt="LinkedIn"></a>
+            <a href="<%= locals.yt %>"><img src="<%= locals.brandStorageUrl %>/youtube.png" alt="YouTube"></a>
+            <a href="<%= locals.x %>"><img src="<%= locals.brandStorageUrl %>/x.png" alt="X"></a>
         </div>
     </div>
 </body>

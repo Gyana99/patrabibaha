@@ -43,3 +43,8 @@
 //   }
 // }
 
+/* This page has no admin shell around it: give the Bootstrap rows room for their negative margins. */
+:host {
+  display: block;
+  padding: 0 12px;
+}

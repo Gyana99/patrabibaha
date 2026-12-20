@@ -71,9 +71,14 @@ function isAdmin(req) {
   return Boolean(req.auth && req.auth.loginFrom === 'ADMIN');
 }
 
+/** SUPER_ADMIN is the only role allowed to manage other admin accounts. */
+function isSuperAdmin(req) {
+  return isAdmin(req) && req.auth.role === 'SUPER_ADMIN';
+}
+
 function requireAdmin(req, res, next) {
   if (!isAdmin(req)) return send(res, { status: false, success: false, message: 'Unauthorized Access' }, 403);
   return next();
 }
 
-module.exports = { jwtAuth, optionalAuth, requireAdmin, isAdmin, bearerToken, verify, describeError };
+module.exports = { jwtAuth, optionalAuth, requireAdmin, isAdmin, isSuperAdmin, bearerToken, verify, describeError };

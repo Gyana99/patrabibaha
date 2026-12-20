@@ -29,8 +29,8 @@ async function socialLinks() {
 
 async function activeLogo() {
   const rows = await db.query('SELECT image FROM logo_table WHERE status = 1 LIMIT 1');
-  if (!rows.length) throw fatal('Attempt to read property "image" on null');
-  return rows[0].image;
+  // Mails still go out, just without a logo, when none is published.
+  return rows.length ? rows[0].image : '';
 }
 
 function adminOnly(req, res) {
@@ -61,7 +61,7 @@ async function sendData(req, res) {
   const links = await socialLinks();
   const target = await db.query('SELECT * FROM user_info WHERE user_id = ?', [sendid]);
   const icon = await db.query('SELECT * FROM logo_table WHERE status = 1');
-  if (!target.length || !icon.length) throw fatal('Undefined array key 0');
+  if (!target.length) throw fatal('Undefined array key 0');
   mail.queue({
     view: 'mail.sendmatchs',
     data: {
@@ -70,8 +70,8 @@ async function sendData(req, res) {
       user_email: target[0].user_email,
       Alluser: all,
       Subject: 'Find Your Matches',
-      imageurl: `${filePath}storage/logo_image/${icon[0].image}`,
-      logo: icon[0].image,
+      imageurl: `${filePath}storage/logo_image/${icon[0]?.image ?? ''}`,
+      logo: icon[0]?.image ?? '',
       date: php.phpDate('d M Y'),
       baner: `${filePath}storage/newm.jpg`,
       foter: `${filePath}storage/bg.jpg`,
@@ -129,7 +129,9 @@ async function sendCustmMail(req, res) {
   for (const to of ids) {
     // eslint-disable-next-line no-await-in-loop
     const u = await db.query('SELECT user_fname FROM user_info WHERE user_email = ? LIMIT 1', [to]);
-    if (!u.length) throw fatal('Attempt to read property "user_fname" on null');
+    // An unknown address must not stop the rest of the batch.
+    // eslint-disable-next-line no-continue
+    if (!u.length) continue;
     mail.queue({
       view: 'mail.custmail',
       data: {

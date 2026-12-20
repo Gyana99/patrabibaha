@@ -1,193 +1,119 @@
 import { Component, OnInit } from '@angular/core';
-import { FormControl, FormControlName, FormGroup, Validators } from '@angular/forms';
-import { ApiParameterScript } from 'src/app/script/api-parameter';
-import Swal from 'sweetalert2';
-import { BlockUI, NgBlockUI } from 'ng-block-ui';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import * as moment from 'moment';
-import { ActivatedRoute } from '@angular/router';
+import { BlockUI, NgBlockUI } from 'ng-block-ui';
+import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { AppService } from 'src/app/services/app.service';
+import Swal from 'sweetalert2';
 
-
+/** Creates a sub-admin, or edits one when the address has an id. */
 @Component({
   selector: 'app-subadmincreate',
   templateUrl: './subadmincreate.component.html',
-  styleUrls: ['./subadmincreate.component.scss']
+  styleUrls: ['./subadmincreate.component.scss'],
 })
 export class SubadmincreateComponent implements OnInit {
   @BlockUI() blockUI: NgBlockUI;
   // **************************
   admin = new FormGroup({
     name: new FormControl('', [Validators.required]),
+    email_id: new FormControl('', [Validators.required, Validators.email]),
+    phone_number: new FormControl('', [Validators.required, Validators.pattern('[0-9]{10}')]),
     UserId: new FormControl('', [Validators.required]),
-    Password: new FormControl('', [Validators.required]),
-    email_id: new FormControl('', [Validators.required]),
-    phone_number: new FormControl('', [Validators.required]),
-    conformpass: new FormControl('', [Validators.required])
+    Password: new FormControl('', [Validators.required, Validators.minLength(6), Validators.maxLength(45)]),
+    conformpass: new FormControl('', [Validators.required]),
   });
   id: any = '';
+
+  private readonly messages: any = {
+    name: 'Please enter the name',
+    email_id: 'Please enter a valid email',
+    phone_number: 'Please enter a 10 digit phone number',
+    UserId: 'Please enter the User Id',
+    Password: 'The password needs 6 to 45 characters',
+    conformpass: 'Please confirm the password',
+  };
+
   constructor(
     private apiparameterscript: ApiParameterScript,
-    private activatedroute: ActivatedRoute
-  ) { }
-
-
+    private activatedroute: ActivatedRoute,
+    private router: Router,
+    private app: AppService
+  ) {}
 
   ngOnInit(): void {
-    this.activatedroute.params.subscribe((res: any) => {
-      if (res.id != '') {
-        this.id = res.id,
-          this.getAllData(this.id)
-      } else {
-        this.id = ''
-      }
-    })
-    this.admin = new FormGroup({
-      name: new FormControl(''),
-      UserId: new FormControl(''),
-      Password: new FormControl(''),
-      email_id: new FormControl(''),
-      phone_number: new FormControl(''),
-      conformpass: new FormControl('')
+    this.activatedroute.params.subscribe((params: any) => {
+      this.id = params.id || '';
+      if (this.id) this.getAllData(this.id);
     });
   }
+
   createAdmin() {
-
-    if (this.id == '') {
-      //insert part done
-      if (this.admin.value.name == '' || this.admin.value.name == null || this.admin.value.name == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: 'SubAdmin Name Should Not Blanck'
-        })
-      } else if (this.admin.value.email_id == '' || this.admin.value.email_id == null || this.admin.value.email_id == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's Email Should Not Blanck"
-        })
-      } else if (this.admin.value.phone_number == '' || this.admin.value.phone_number == null || this.admin.value.phone_number == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's Phone Number Should Not Blanck"
-        })
-      } else if (this.admin.value.phone_number == '' || this.admin.value.phone_number == null || this.admin.value.phone_number == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's Phone Number Should Not Blanck"
-        })
-      } else if (this.admin.value.UserId == '' || this.admin.value.UserId == null || this.admin.value.UserId == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's User Id Number Should Not Blanck"
-        })
-      } else if (this.admin.value.Password == '' || this.admin.value.Password == null || this.admin.value.Password == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's Password Number Should Not Blanck"
-        })
-      } else {
-        if (this.admin.value.Password == this.admin.value.conformpass) {
-          
-          let updateData = {
-            "data": {
-              'name': this.admin.value.name,
-              'UserId': this.admin.value.UserId,
-              'Password': this.admin.value.Password,
-              'email_id': this.admin.value.email_id,
-              'phone_number': this.admin.value.phone_number,
-              'created_At': moment().toISOString(),
-              'creater_name': 'Admin'
-            }
-          }
-          this.apiparameterscript.savedata('admin', updateData).subscribe((res: any) => {
-            if (res.status) {
-              Swal.fire({
-                icon: 'success',
-                text: "SubAdmin Created"
-              }).then(() => {
-                this.ngOnInit();
-              });
-            }
-          })
-
-        } else {
-          Swal.fire({
-            icon: 'error',
-            text: "Password and Conform Password Not match"
-          })
-        }
-      }
-    } else {
-      //update part still panding
-      if (this.admin.value.name == '' || this.admin.value.name == null || this.admin.value.name == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: 'SubAdmin Name Should Not Blanck'
-        })
-      } else if (this.admin.value.email_id == '' || this.admin.value.email_id == null || this.admin.value.email_id == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's Email Should Not Blanck"
-        })
-      } else if (this.admin.value.phone_number == '' || this.admin.value.phone_number == null || this.admin.value.phone_number == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's Phone Number Should Not Blanck"
-        })
-      } else if (this.admin.value.phone_number == '' || this.admin.value.phone_number == null || this.admin.value.phone_number == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's Phone Number Should Not Blanck"
-        })
-      } else if (this.admin.value.UserId == '' || this.admin.value.UserId == null || this.admin.value.UserId == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's User Id Number Should Not Blanck"
-        })
-      } else if (this.admin.value.Password == '' || this.admin.value.Password == null || this.admin.value.Password == undefined) {
-        Swal.fire({
-          icon: 'error',
-          text: "SubAdmin 's Password Number Should Not Blanck"
-        })
-      } else {
-        if (this.admin.value.Password == this.admin.value.conformpass) {
-          
-          let updateData = {
-            "data": {
-              'name': this.admin.value.name,
-              'UserId': this.admin.value.UserId,
-              'Password': this.admin.value.Password,
-              'email_id': this.admin.value.email_id,
-              'phone_number': this.admin.value.phone_number,
-              'updated_At': moment().toISOString(),
-              'creater_name': 'Admin'
-            },
-            "whereConditions": { id: this.id }
-          }
-          this.apiparameterscript.updatedata('admin', updateData).subscribe((res: any) => {
-            if (res.status) {
-              Swal.fire({
-                icon: 'success',
-                text: "SubAdmin Created"
-              }).then(() => {
-                this.ngOnInit();
-              });
-            }
-          })
-        } else {
-          Swal.fire({
-            icon: 'error',
-            text: "Password and Conform Password Not match"
-          })
-        }
-      }
+    const invalid = Object.entries(this.admin.controls).find(([, control]) => control.invalid);
+    if (invalid) {
+      this.admin.markAllAsTouched();
+      Swal.fire({ icon: 'error', text: this.messages[invalid[0]] });
+      return;
     }
+    const { conformpass, ...account } = this.admin.value;
+    if (account.Password !== conformpass) {
+      Swal.fire({ icon: 'error', text: 'Password and Confirm Password do not match' });
+      return;
+    }
+
+    this.blockUI.start('Saving...');
+    this.apiparameterscript
+      .fetchdata('admin', { projection: ['Id'], whereConditions: { UserId: account.UserId } })
+      .subscribe((res: any) => {
+        if ((res?.data || []).some((other: any) => String(other.Id) !== String(this.id))) {
+          this.blockUI.stop();
+          Swal.fire({ icon: 'error', text: 'This User Id already exists' });
+          return;
+        }
+        this.save(account);
+      });
   }
-  getAllData(data: any) {
-    this.apiparameterscript.fetchdata('admin', { "projection": ["*"], "whereConditions": { Id: data } }).subscribe((res: any) => {
-      if (res.success) {
-        this.admin.patchValue(res['data'][0])
+
+  private save(account: any) {
+    const request = this.id
+      ? this.apiparameterscript.updatedata('admin', {
+          data: { ...account, updated_At: moment().format('LLL') },
+          whereConditions: { Id: this.id },
+        })
+      : this.apiparameterscript.savedata('admin', {
+          data: {
+            ...account,
+            role: 'SUBADMIN',
+            permission: '[]',
+            created_At: moment().format('LLL'),
+            creater_name: this.app.authStatus?.name,
+          },
+        });
+    request.subscribe((res: any) => {
+      this.blockUI.stop();
+      if (!res?.success) {
+        Swal.fire({ icon: 'error', text: res?.message });
+        return;
       }
-    })
-
+      Swal.fire({
+        icon: 'success',
+        text: this.id
+          ? 'Sub-admin updated'
+          : 'Sub-admin created. Choose its permissions and publish it in Role Management.',
+      }).then(() => this.router.navigate(['/role_management']));
+    });
   }
 
+  private getAllData(id: any) {
+    this.apiparameterscript
+      .fetchdata('admin', { projection: ['*'], whereConditions: { Id: id } })
+      .subscribe((res: any) => {
+        if (res.success && res['data'].length > 0) {
+          this.admin.patchValue(res['data'][0]);
+        } else {
+          Swal.fire({ icon: 'error', text: 'Sub-admin not found' });
+        }
+      });
+  }
 }

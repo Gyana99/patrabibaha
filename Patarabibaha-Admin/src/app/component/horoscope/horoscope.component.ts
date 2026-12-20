@@ -132,6 +132,8 @@ export class HoroscopeComponent implements OnInit {
 
         this.tableData = res['data'];
 
+      } else {
+        this.tableData = [];
       }
 
     })

@@ -47,7 +47,7 @@ export class EmployredinComponent implements OnInit {
   ngOnInit(): void {
     this.allId = [];
     this.Employer = new FormGroup({
-      Employer_in_name: new FormControl(''),
+      Employer_in_name: new FormControl('', [Validators.required]),
     });
 
     this.action = 'Submit';
@@ -76,7 +76,7 @@ export class EmployredinComponent implements OnInit {
             Employer_in_date_time: moment().toISOString(),
           },
         };
-        this.ApiParameter.savedata('employer_in', updateData).subscribe(
+        this.ApiParameter.saveUnique('employer_in', updateData, ['Employer_in_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -88,7 +88,7 @@ export class EmployredinComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -101,7 +101,7 @@ export class EmployredinComponent implements OnInit {
           },
           whereConditions: { id: this.rdata[0].id },
         };
-        this.ApiParameter.updatedata('employer_in', updateData1).subscribe(
+        this.ApiParameter.updateUnique('employer_in', updateData1, ['Employer_in_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -122,7 +122,7 @@ export class EmployredinComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -218,6 +218,12 @@ export class EmployredinComponent implements OnInit {
     );
   }
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
 
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('employer_in', {
@@ -231,6 +237,7 @@ export class EmployredinComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
 

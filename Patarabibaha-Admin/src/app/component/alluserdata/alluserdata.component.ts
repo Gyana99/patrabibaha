@@ -31,6 +31,7 @@ export class AlluserdataComponent implements OnInit {
   offset = 1;
   pegination_required: boolean = false;
   currentFunction: string = 'getAllData';
+  private filterCondition: string = '';
 
   kpiTileConfig: any[] = [
     {
@@ -144,21 +145,22 @@ export class AlluserdataComponent implements OnInit {
   }
   search(search_text: any) {
     let _this: any = this;
+    if (this.currentFunction == 'fillter') this.currentFunction = 'getAllData';
     _this[this.currentFunction](0, 10, true, search_text);
     // this.getAllData(0, 10, true, search_text)
   }
-  fillter(event: any, start = 0) {
-    var query = `SELECT * , COUNT(*) OVER () AS total_count
-    FROM user_info
-    LEFT JOIN user_religion ON user_info.user_id = user_religion.user_ID
-    LEFT JOIN user_locations ON user_info.user_id = user_locations.user_ID
-    LEFT JOIN user_family ON user_info.user_id = user_family.user_ID
-    LEFT JOIN user_horoscope ON user_info.user_id = user_horoscope.user_id
-    LEFT JOIN user_physical_details ON user_info.user_id = user_physical_details.user_ID
-    LEFT JOIN user_diet_hobbies ON user_info.user_id = user_diet_hobbies.user_ID
-    LEFT JOIN user_education_occupations ON user_info.user_id = user_education_occupations.user_ID WHERE  ORDER BY user_info.user_creation_date_time DESC`;
-    if (event.isqueryGenerated) {
-      query = `SELECT *,user_info.user_id AS auth_ID , COUNT(*) OVER () AS total_count
+  /** Called with the dialog's answer, and with (start, limit) when the filtered list is paged. */
+  fillter(event: any, limit: number = this.apiFetchRecordLimit) {
+    let start = 0;
+    if (typeof event === 'number') {
+      start = event;
+    } else {
+      this.filterCondition = event?.whereConditions || '';
+      this.page = 1;
+      this.offset = 1;
+    }
+    this.currentFunction = 'fillter';
+    const query = `SELECT *,user_info.user_id AS auth_ID , COUNT(*) OVER () AS total_count
     FROM user_info
     LEFT JOIN user_religion ON user_info.user_id = user_religion.user_ID
     LEFT JOIN user_locations ON user_info.user_id = user_locations.user_ID
@@ -167,8 +169,8 @@ export class AlluserdataComponent implements OnInit {
     LEFT JOIN user_physical_details ON user_info.user_id = user_physical_details.user_ID
     LEFT JOIN user_diet_hobbies ON user_info.user_id = user_diet_hobbies.user_ID
     LEFT JOIN user_education_occupations ON user_info.user_id = user_education_occupations.user_ID
-    ${event.whereConditions}  ORDER BY user_info.user_creation_date_time DESC`;
-    }
+    ${this.filterCondition} ORDER BY user_info.user_creation_date_time DESC
+    LIMIT ${limit} OFFSET ${start}`;
     this.ApiParameter.fetchDataFormQuery(query).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
         this.totalDataCount = res['data'][0].total_count;
@@ -176,7 +178,6 @@ export class AlluserdataComponent implements OnInit {
         this.collectionSize =
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.tableData = res['data'];
-        this.currentFunction = 'fillter';
       } else {
         this.collectionSize = 1;
         this.tableData = [];
@@ -448,7 +449,7 @@ export class AlluserdataComponent implements OnInit {
       LIMIT ${limit} OFFSET ${start}`;
 
     if (loadSpecificData) {
-      quary = `SELECT a.*, b.*
+      quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
       WHERE a.user_id  LIKE '%${search_text}%'
@@ -462,7 +463,6 @@ export class AlluserdataComponent implements OnInit {
          ORDER BY a.user_creation_date_time DESC
        `;
     }
-    console.log(quary);
 
     this.blockUI.start('Loading...');
 
@@ -479,7 +479,6 @@ export class AlluserdataComponent implements OnInit {
         this.collectionSize = 1;
         this.tableData = [];
       }
-      console.log(this.tableData);
     });
   }
 
@@ -499,18 +498,16 @@ export class AlluserdataComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
             FROM user_info AS a
             LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-            WHERE
-                a.user_id LIKE '%${search_text}%'
-               OR b.auth_ID LIKE '%${search_text}%'
-               OR a.user_fname = '${search_text}'
-               OR a.user_lname = '${search_text}'
-               OR a.user_gender = '${search_text}'
-               OR a.user_full_name LIKE '%${search_text}%'
-               OR b.auth_phone_no LIKE '%${search_text}%'
-               OR a.user_email LIKE '%${search_text}%'
-               AND a.online_status=1
-               ORDER BY a.user_creation_date_time DESC;
-             `;
+            WHERE (a.user_id LIKE '%${search_text}%'
+              OR b.auth_ID LIKE '%${search_text}%'
+              OR a.user_fname = '${search_text}'
+              OR a.user_lname = '${search_text}'
+              OR a.user_gender = '${search_text}'
+              OR a.user_full_name LIKE '%${search_text}%'
+              OR b.auth_phone_no LIKE '%${search_text}%'
+              OR a.user_email LIKE '%${search_text}%')
+            AND a.online_status=1
+            ORDER BY a.user_creation_date_time DESC`;
     }
 
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
@@ -518,7 +515,7 @@ export class AlluserdataComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
         this.tableData = res['data'];
       } else {
@@ -542,18 +539,16 @@ export class AlluserdataComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
             FROM user_info AS a
             LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-            WHERE
-                a.user_id LIKE '%${search_text}%'
-               OR b.auth_ID LIKE '%${search_text}%'
-               OR a.user_fname = '${search_text}'
-               OR a.user_lname = '${search_text}'
-               OR a.user_gender = '${search_text}'
-                OR a.user_full_name LIKE '%${search_text}%'
-                OR b.auth_phone_no LIKE '%${search_text}%'
-                OR a.user_email LIKE '%${search_text}%'
-               AND a.status=0
-               ORDER BY a.user_creation_date_time DESC;
-             `;
+            WHERE (a.user_id LIKE '%${search_text}%'
+              OR b.auth_ID LIKE '%${search_text}%'
+              OR a.user_fname = '${search_text}'
+              OR a.user_lname = '${search_text}'
+              OR a.user_gender = '${search_text}'
+              OR a.user_full_name LIKE '%${search_text}%'
+              OR b.auth_phone_no LIKE '%${search_text}%'
+              OR a.user_email LIKE '%${search_text}%')
+            AND a.status=0
+            ORDER BY a.user_creation_date_time DESC`;
     }
 
     //let Quary = 'select * from user_info as a left join auth_user as b on a.user_id = b.auth_ID where a.status=0';
@@ -564,7 +559,7 @@ export class AlluserdataComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
 
         this.tableData = res['data'];
@@ -592,19 +587,16 @@ export class AlluserdataComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE
-
-          AND a.user_id LIKE '%${search_text}%'
-         OR b.auth_ID LIKE '%${search_text}%'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         OR a.user_gender = '${search_text}'
-          OR a.user_full_name LIKE '%${search_text}%'
-          OR b.auth_phone_no LIKE '%${search_text}%'
-          OR a.user_email LIKE '%${search_text}%'
-         AND  a.deleted=0
-         ORDER BY a.user_creation_date_time DESC;
-       `;
+      WHERE (a.user_id LIKE '%${search_text}%'
+        OR b.auth_ID LIKE '%${search_text}%'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}'
+        OR a.user_gender = '${search_text}'
+        OR a.user_full_name LIKE '%${search_text}%'
+        OR b.auth_phone_no LIKE '%${search_text}%'
+        OR a.user_email LIKE '%${search_text}%')
+      AND a.deleted=0
+      ORDER BY a.user_creation_date_time DESC`;
     }
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
       //
@@ -612,7 +604,7 @@ export class AlluserdataComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
         this.tableData = res['data'];
         //
@@ -638,18 +630,16 @@ export class AlluserdataComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
             FROM user_info AS a
             LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-            WHERE
-                 a.user_id LIKE '%${search_text}%'
-               OR b.auth_ID LIKE '%${search_text}%'
-               OR a.user_fname = '${search_text}'
-               OR a.user_lname = '${search_text}'
-               OR a.user_gender = '${search_text}'
-               OR a.user_full_name LIKE '%${search_text}%'
-               OR b.auth_phone_no LIKE '%${search_text}%'
-               OR a.user_email LIKE '%${search_text}%'
-               AND a.status=1
-               ORDER BY a.user_creation_date_time DESC;
-             `;
+            WHERE (a.user_id LIKE '%${search_text}%'
+              OR b.auth_ID LIKE '%${search_text}%'
+              OR a.user_fname = '${search_text}'
+              OR a.user_lname = '${search_text}'
+              OR a.user_gender = '${search_text}'
+              OR a.user_full_name LIKE '%${search_text}%'
+              OR b.auth_phone_no LIKE '%${search_text}%'
+              OR a.user_email LIKE '%${search_text}%')
+            AND a.status=1
+            ORDER BY a.user_creation_date_time DESC`;
     }
     //let Quary = 'select * from user_info as a left join auth_user as b on a.user_id = b.auth_ID where a.status=0';
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
@@ -659,7 +649,7 @@ export class AlluserdataComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
 
         this.tableData = res['data'];
@@ -703,7 +693,7 @@ export class AlluserdataComponent implements OnInit {
   //       this.totalDataCount = res['data'][0].total_count;
   //       this.totalFetchrecord = start + res['data'].length;
   //       this.collectionSize =
-  //         Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+  //         Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
   //         10;
   //       this.tableData = res['data'];
   //
@@ -730,27 +720,23 @@ export class AlluserdataComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE
-          a.user_id LIKE '%${search_text}%'
-         OR b.auth_ID LIKE '%${search_text}%'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         OR a.user_gender = '${search_text}'
-         OR a.user_full_name LIKE '%${search_text}%'
-         OR b.auth_phone_no LIKE '%${search_text}%'
-         OR a.user_email LIKE '%${search_text}%'
-         AND a.user_status="Approved"
-         ORDER BY a.user_creation_date_time DESC
-         ;
-
-       `;
+      WHERE (a.user_id LIKE '%${search_text}%'
+        OR b.auth_ID LIKE '%${search_text}%'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}'
+        OR a.user_gender = '${search_text}'
+        OR a.user_full_name LIKE '%${search_text}%'
+        OR b.auth_phone_no LIKE '%${search_text}%'
+        OR a.user_email LIKE '%${search_text}%')
+      AND a.user_status="Approved"
+      ORDER BY a.user_creation_date_time DESC`;
     }
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
         this.tableData = res['data'];
       } else {
@@ -776,25 +762,23 @@ export class AlluserdataComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE
-          a.user_id LIKE '%${search_text}%'
-         OR b.auth_ID LIKE '%${search_text}%'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         OR a.user_gender = '${search_text}'
-         OR a.user_full_name LIKE '%${search_text}%'
-         OR b.auth_phone_no LIKE '%${search_text}%'
-         OR a.user_email LIKE '%${search_text}%'
-         AND a.user_status="Pending"
-         ORDER BY a.user_creation_date_time DESC;
-       `;
+      WHERE (a.user_id LIKE '%${search_text}%'
+        OR b.auth_ID LIKE '%${search_text}%'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}'
+        OR a.user_gender = '${search_text}'
+        OR a.user_full_name LIKE '%${search_text}%'
+        OR b.auth_phone_no LIKE '%${search_text}%'
+        OR a.user_email LIKE '%${search_text}%')
+      AND a.user_status="Pending"
+      ORDER BY a.user_creation_date_time DESC`;
     }
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
         this.tableData = res['data'];
       } else {
@@ -819,27 +803,25 @@ export class AlluserdataComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE
-         a.user_id LIKE '%${search_text}%'
-         OR b.auth_ID LIKE '%${search_text}%'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         OR a.user_gender = '${search_text}'
-         OR a.user_full_name LIKE '%${search_text}%'
-         OR b.auth_phone_no LIKE '%${search_text}%'
-         OR a.user_email LIKE '%${search_text}%'
-         AND a.user_status = "Approved"
-         AND a.deleted = 1
-         AND a.status = 1
-         ORDER BY a.user_creation_date_time DESC;
-       `;
+      WHERE (a.user_id LIKE '%${search_text}%'
+        OR b.auth_ID LIKE '%${search_text}%'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}'
+        OR a.user_gender = '${search_text}'
+        OR a.user_full_name LIKE '%${search_text}%'
+        OR b.auth_phone_no LIKE '%${search_text}%'
+        OR a.user_email LIKE '%${search_text}%')
+      AND a.user_status = "Approved"
+      AND a.deleted = 1
+      AND a.status = 1
+      ORDER BY a.user_creation_date_time DESC`;
     }
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
         this.tableData = res['data'];
       } else {

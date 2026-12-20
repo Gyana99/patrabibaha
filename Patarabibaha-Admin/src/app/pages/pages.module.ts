@@ -41,6 +41,8 @@ import { SharedModule } from '../shared/shared.module';
 import { NgbPaginationModule } from '@ng-bootstrap/ng-bootstrap';
 import { LikedetailsComponent } from './likedetails/likedetails.component';
 import { BannerAdvComponent } from './banner-adv/banner-adv.component';
+import { DashboardKitModule } from '../shared/dashboard-kit/dashboard-kit.module';
+import { PlanKitModule } from './plan-kit/plan-kit.module';
 
 
 
@@ -79,8 +81,7 @@ import { BannerAdvComponent } from './banner-adv/banner-adv.component';
     LogineventComponent,
     HomepageeventComponent,
     LikedetailsComponent,
-    BannerAdvComponent
-
+    BannerAdvComponent,
   ],
   imports: [
     CommonModule,
@@ -91,7 +92,9 @@ import { BannerAdvComponent } from './banner-adv/banner-adv.component';
     MaterialModule,
     CustomPipeModule,
     SharedModule,
-    NgbPaginationModule
+    DashboardKitModule,
+    NgbPaginationModule,
+    PlanKitModule,
   ]
 })
 export class PagesModule { }

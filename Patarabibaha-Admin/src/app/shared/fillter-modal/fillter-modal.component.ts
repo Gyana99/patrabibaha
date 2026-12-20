@@ -279,7 +279,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
 
@@ -294,7 +294,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
     this.ApiParameterScript.fetchdata('annual_income', {
@@ -308,7 +308,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
 
@@ -323,7 +323,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
 
@@ -338,7 +338,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
     this.ApiParameterScript.fetchdata('designation', {
@@ -352,7 +352,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
     this.ApiParameterScript.fetchdata('religion', {
@@ -379,7 +379,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
     this.ApiParameterScript.fetchdata('country', {
@@ -393,7 +393,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
     this.ApiParameterScript.fetchdata('annual_income', {
@@ -410,7 +410,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
         this.anualIncomeOptions.sort((a: any, b: any) => a.value - b.value);
       }
     });
@@ -425,7 +425,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
     this.ApiParameterScript.fetchdata('nakshatra', {
@@ -439,7 +439,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
     this.ApiParameterScript.fetchdata('zodiacs', {
@@ -456,7 +456,7 @@ export class FillterModalComponent implements OnInit {
           } else {
             return null;
           }
-        });
+        }).filter(Boolean);
       }
     });
     if (Object.keys(this.selectedFillterValue).length > 0) {
@@ -506,112 +506,28 @@ export class FillterModalComponent implements OnInit {
 
 
 
-    const filteredtableKeyMappingObject = _.pickBy(
-      _.mapValues(tableKeyMapping, (values) =>
-        values.filter((value: any) => Object.keys(fillterData).includes(value))
-      ),
-      (values) => values.length > 0
-    );
+    const literal = (value: any) => `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "''")}'`;
+    const conditions: string[] = [];
 
- //   
-
-    var query = '';
-    Object.keys(filteredtableKeyMappingObject).forEach((table, i) => {
-      
-      var condition1 =
-        Object.keys(filteredtableKeyMappingObject).length - 1 != i
-          ? true
-          : false;
-
-      filteredtableKeyMappingObject[table].forEach(
-        (key: string, index: number) => {
-          var condition =
-            filteredtableKeyMappingObject[table].length - 1 != index ||
-            condition1
-              ? ' AND '
-              : '';
-          
-          var gen = '';
-          if (
-            fillterData[key] &&
-            typeof fillterData[key] === 'string' &&
-            fillterData[key] != ''
-          ) {
-            gen = `${table}.${key}='${fillterData[key]}'`;
-            query += gen;
-          } else if (fillterData[key] && fillterData[key].length > 0) {
-            gen = `${table}.${key} IN (${fillterData[key]
-              .map((value: any) => `'${value}'`)
-              .join(',')})`;
-            query += gen;
-          }
-          if (
-            Object.keys(fillterData).includes(key) &&
-            Object.keys(fillterData).length > 1
-          ) {
-            query += condition;
-          }
+    Object.keys(tableKeyMapping).forEach((table) => {
+      tableKeyMapping[table].forEach((key: string) => {
+        const value = fillterData[key];
+        if (Array.isArray(value)) {
+          conditions.push(`${table}.${key} IN (${value.map(literal).join(',')})`);
+        } else if (value) {
+          conditions.push(`${table}.${key}=${literal(value)}`);
         }
-      );
+      });
     });
 
-   
-
-    // fillterForm = new FormGroup({
-    //   user_id: new FormControl('', []),
-    //   user_gender: new FormControl([], []),
-    //   user_physical_status: new FormControl([], []),
-    //   user_min_age: new FormControl('', []),
-    //   user_max_age: new FormControl('', []),
-    //   user_body_type: new FormControl([], []),
-    //   user_mangalik: new FormControl([], []),
-    //   user_highest_education: new FormControl([], []),
-    //   user_min_height: new FormControl('', []),
-    //   user_max_height: new FormControl('', []),
-    //   user_religion: new FormControl([], []),
-    //   user_country: new FormControl([], []),
-    //   user_marital_status: new FormControl([], []),
-    //   user_state: new FormControl([], []),
-    //   user_city: new FormControl([], []),
-    //   user_employed_In: new FormControl([], []),
-    //   user_occupation: new FormControl([], []),
-    //   user_mother_toungh: new FormControl([], []),
-    //   user_min_anual_income: new FormControl('', []),
-    //   user_max_anual_income: new FormControl('', []),
-    //   user_nakhyatra: new FormControl([], []),
-    //   user_zodiacs: new FormControl([], []),
-    //   user_gotra: new FormControl([], []),
-    //   user_caste: new FormControl([], []),
-    //   user_complextion: new FormControl([], []),
-    //   user_deg: new FormControl([], []),
-    //   user_family_value: new FormControl([], []),
-    //   user_family_status: new FormControl([], []),
-    // });
-   
-    if(fillterData.user_max_age != undefined && fillterData.user_min_age != undefined){
-      if(query == ''){
-      query +=  `user_info.user_age BETWEEN ${fillterData.user_min_age} AND ${fillterData.user_max_age}`
-      }else{
-      query +=  ` AND user_info.user_age BETWEEN ${fillterData.user_min_age} AND ${fillterData.user_max_age}`
+    const between = (column: string, min: any, max: any) => {
+      if (min != undefined && max != undefined && !isNaN(Number(min)) && !isNaN(Number(max))) {
+        conditions.push(`${column} BETWEEN ${Number(min)} AND ${Number(max)}`);
       }
-    }
-    if(fillterData.user_min_height != undefined && fillterData.user_max_height){
-      if(query == ''){
-        query +=  `user_physical_details.user_height BETWEEN ${fillterData.user_min_height} AND ${fillterData.user_max_height}`
-      }else{
-        query +=  ` AND user_physical_details.user_height BETWEEN ${fillterData.user_min_height} AND ${fillterData.user_max_height}`
-      }
-    }
-    if(fillterData.user_min_anual_income != undefined && fillterData.user_max_anual_income){
-      if(query == ''){
-        query +=  `user_education_occupations.user_anual_income BETWEEN ${fillterData.user_min_anual_income} AND ${fillterData.user_max_anual_income}`
-      }else{
-        query +=  ` AND user_education_occupations.user_anual_income BETWEEN ${fillterData.user_min_anual_income} AND ${fillterData.user_max_anual_income}`
-      }
-    }
-
-
-
+    };
+    between('user_info.user_age', fillterData.user_min_age, fillterData.user_max_age);
+    between('user_physical_details.user_height', fillterData.user_min_height, fillterData.user_max_height);
+    between('user_education_occupations.user_anual_income', fillterData.user_min_anual_income, fillterData.user_max_anual_income);
 
     this.modal.close({
       // whereConditions:
@@ -628,7 +544,7 @@ export class FillterModalComponent implements OnInit {
       //   } AND ${this.fillterForm.value.user_max_anual_income}  ${
       //     query == '' ? ' ' : 'AND'
       //   } ` + query,
-      whereConditions:' WHERE ' + query,
+      whereConditions: conditions.length > 0 ? ' WHERE ' + conditions.join(' AND ') : '',
       isqueryGenerated: true,
       selectedFillterValue: this.fillterForm.value,
     });

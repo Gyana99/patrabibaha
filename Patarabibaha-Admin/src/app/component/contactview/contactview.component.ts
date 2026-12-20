@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import Swal from 'sweetalert2';
+import * as _ from 'lodash';
 import { MatCheckbox } from '@angular/material/checkbox';
 
 @Component({
@@ -78,7 +79,6 @@ export class ContactviewComponent implements OnInit {
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
 
         this.tableData = res['data'];
-        console.log(this.tableData);
       } else {
         this.collectionSize = 1;
         this.tableData = [];
@@ -132,6 +132,8 @@ export class ContactviewComponent implements OnInit {
         // this.collectionSize=
 
         this.tableData = res['data'];
+      } else {
+        this.tableData = [];
       }
     });
   }
@@ -155,9 +157,10 @@ export class ContactviewComponent implements OnInit {
 
     this.ApiParameter.fetchDataFormQuery(query).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
-        console.log(res['data'][0]);
 
-        let data = res['data'][0];
+        // Members type these themselves and Swal's "html" does not sanitise.
+        let data: any = _.mapValues(res['data'][0], (v: any) => (typeof v === 'string' ? _.escape(v) : v));
+        const plain = res['data'][0];
 
         Swal.fire({
           title: 'Member Profile',
@@ -194,12 +197,12 @@ export class ContactviewComponent implements OnInit {
           if (result.isConfirmed) {
             // Construct the message to send via WhatsApp
             const message = `
-              Name: ${data?.user_full_name || 'NA'}
-              Gmail: ${data?.user_email || 'NA'}
-              WhatsApp Number: ${data?.user_whatsapp_no || 'NA'}
-              Phone Number: ${data?.user_whatsapp_no || 'NA'}
-              Permanent Address: ${data?.user_Permanent_Address || 'NA'}
-              Current Address: ${data?.user_Address || 'NA'}
+              Name: ${plain?.user_full_name || 'NA'}
+              Gmail: ${plain?.user_email || 'NA'}
+              WhatsApp Number: ${plain?.user_whatsapp_no || 'NA'}
+              Phone Number: ${plain?.user_whatsapp_no || 'NA'}
+              Permanent Address: ${plain?.user_Permanent_Address || 'NA'}
+              Current Address: ${plain?.user_Address || 'NA'}
             `;
 
             let query1 = `SELECT whats_app_c_code,user_whatsapp_no FROM  user_info WHERE user_id = '${loginid}';`;
@@ -207,6 +210,7 @@ export class ContactviewComponent implements OnInit {
             this.ApiParameter.fetchDataFormQuery(query1).subscribe(
               (res: any) => {
                 if (res.success && res['data'].length > 0) {
+                  const member = res['data'][0];
                   let updateData = {
                     data: {
                       viewed_contact: 1,
@@ -226,28 +230,19 @@ export class ContactviewComponent implements OnInit {
                       navigator.clipboard
                         .writeText(message)
                         .then(() => {
-                          if (res['data'][0].user_whatsapp_no == '') {
-                            Swal.fire('what app no empty');
+                          const number = [member.whats_app_c_code, member.user_whatsapp_no].join('').replace(/\D/g, '');
+                          if (!member.user_whatsapp_no) {
+                            Swal.fire('', 'This member has no WhatsApp number. The details are copied to the clipboard.', 'info');
                           } else {
-                            const whatsappNumber =
-                              '+' + res['data'][0].whats_app_c_code ||
-                              '' + res['data'][0].user_whatsapp_no ||
-                              '';
-
-                            const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                              message
-                            )}`;
-                            console.log(whatsappLink);
-                            window.open(whatsappLink, '_blank');
+                            // Opens WhatsApp with the message; the admin still presses send there.
+                            window.open(`https://wa.me/${number}?text=${encodeURIComponent(message)}`, '_blank');
                           }
-                          // Redirect to WhatsApp with the message
                         })
-                        .catch((err) => {
-                          console.error(
-                            'Failed to copy text to clipboard: ',
-                            err
-                          );
+                        .catch(() => {
+                          Swal.fire('', 'The browser did not allow copying to the clipboard.', 'warning');
                         });
+                    } else {
+                      Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
                     }
                   });
                 }

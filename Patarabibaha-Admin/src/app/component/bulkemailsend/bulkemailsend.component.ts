@@ -313,13 +313,58 @@ export class BulkemailsendComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         AND a.user_membership_plan_type = 'Free'
-         ORDER BY a.user_creation_date_time DESC
-       `;
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND a.user_membership_plan_type = 'Free'
+      ORDER BY a.user_creation_date_time DESC`;
+    }
+
+    
+
+    this.blockUI.start('Loading...');
+
+    this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
+      this.blockUI.stop();
+
+      if (res.success && res['data'].length > 0) {
+        this.totalDataCount = res['data'][0].total_count;
+        this.totalFetchrecord = start + res['data'].length;
+        this.collectionSize =
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
+        
+        this.tableData = res['data'];
+      } else {
+        this.collectionSize = 1;
+        this.tableData = [];
+      }
+    });
+  }
+  getAllOnlineData(
+    start: number,
+    limit: number,
+    loadSpecificData: boolean = false,
+    search_text?: any
+  ) {
+    this.pegination_required = true;
+    var quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
+      FROM user_info AS a
+      LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
+      WHERE a.online_status = 1
+      ORDER BY a.user_creation_date_time DESC
+      LIMIT ${limit} OFFSET ${start}`;
+
+    if (loadSpecificData) {
+      quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
+      FROM user_info AS a
+      LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND a.online_status = 1
+      ORDER BY a.user_creation_date_time DESC`;
     }
 
     
@@ -358,14 +403,12 @@ export class BulkemailsendComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
             FROM user_info AS a
             LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-            WHERE
-                a.online_status=1
-                AND a.user_id = '${search_text}'
-               OR b.auth_ID = '${search_text}'
-               OR a.user_fname = '${search_text}'
-               OR a.user_lname = '${search_text}'
-               ORDER BY a.user_creation_date_time DESC;
-             `;
+            WHERE (a.user_id = '${search_text}'
+              OR b.auth_ID = '${search_text}'
+              OR a.user_fname = '${search_text}'
+              OR a.user_lname = '${search_text}')
+            AND a.online_status=1
+            ORDER BY a.user_creation_date_time DESC`;
     }
     //let Quary = 'select * from user_info as a left join auth_user as b on a.user_id = b.auth_ID where a.status=0';
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
@@ -375,7 +418,7 @@ export class BulkemailsendComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
 
         this.tableData = res['data'];
@@ -403,14 +446,12 @@ export class BulkemailsendComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE
-      a.user_gender='Male'
-          AND a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         ORDER BY a.user_creation_date_time DESC;
-       `;
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND a.user_gender='Male'
+      ORDER BY a.user_creation_date_time DESC`;
     }
     //let Quary = 'select * from user_info as a left join auth_user as b on a.user_id = b.auth_ID where a.status=0';
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
@@ -420,7 +461,7 @@ export class BulkemailsendComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
 
         this.tableData = res['data'];
@@ -448,14 +489,12 @@ export class BulkemailsendComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE
-      a.user_gender='Male'
-          AND a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         ORDER BY a.user_creation_date_time DESC;
-       `;
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND a.user_gender='Female'
+      ORDER BY a.user_creation_date_time DESC`;
     }
     //let Quary = 'select * from user_info as a left join auth_user as b on a.user_id = b.auth_ID where a.status=0';
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
@@ -465,7 +504,7 @@ export class BulkemailsendComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
 
         this.tableData = res['data'];
@@ -493,14 +532,12 @@ export class BulkemailsendComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE
-      a.user_status='Pending'
-          AND a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         ORDER BY a.user_creation_date_time DESC;
-       `;
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND a.user_status='Pending'
+      ORDER BY a.user_creation_date_time DESC`;
     }
     //let Quary = 'select * from user_info as a left join auth_user as b on a.user_id = b.auth_ID where a.status=0';
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
@@ -510,7 +547,7 @@ export class BulkemailsendComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
 
         this.tableData = res['data'];
@@ -540,13 +577,12 @@ export class BulkemailsendComponent implements OnInit {
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
       LEFT JOIN use_horoscope_upload as d ON a.user_id = d.user_ID
-      WHERE d.user_ID IS NULL
-          AND a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         ORDER BY a.user_creation_date_time DESC;
-       `;
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND d.user_ID IS NULL
+      ORDER BY a.user_creation_date_time DESC`;
     }
     //let Quary = 'select * from user_info as a left join auth_user as b on a.user_id = b.auth_ID where a.status=0';
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
@@ -556,7 +592,7 @@ export class BulkemailsendComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
 
         this.tableData = res['data'];
@@ -586,13 +622,12 @@ export class BulkemailsendComponent implements OnInit {
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
       LEFT JOIN use_payment_slip_upload as d ON a.user_id = d.user_ID
-      WHERE d.user_ID IS NULL
-          AND a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         ORDER BY a.user_creation_date_time DESC;
-       `;
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}')
+      AND d.user_ID IS NULL
+      ORDER BY a.user_creation_date_time DESC`;
     }
     //let Quary = 'select * from user_info as a left join auth_user as b on a.user_id = b.auth_ID where a.status=0';
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
@@ -602,7 +637,7 @@ export class BulkemailsendComponent implements OnInit {
         this.totalDataCount = res['data'][0].total_count;
         this.totalFetchrecord = start + res['data'].length;
         this.collectionSize =
-          Math.round(res['data'][0].total_count / this.apiFetchRecordLimit) *
+          Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
 
         this.tableData = res['data'];
@@ -633,14 +668,14 @@ export class BulkemailsendComponent implements OnInit {
       Join user_info as b join user_plan_deatils as c on
           a.auth_ID = b.user_id
       AND b.user_id = c.user_id
-      where c.active_status = 1 AND c.plan_ending_date < now()
-      WHERE b.user_id = '${search_text}'
-      OR a.auth_ID = '${search_text}'
-      OR b.user_fname = '${search_text}'
-      OR b.user_lname = '${search_text}'
-      OR a.auth_phone_no like '%${search_text}%'
-      ORDER BY b.user_creation_date_time DESC
-      `;
+      WHERE (b.user_id = '${search_text}'
+        OR a.auth_ID = '${search_text}'
+        OR b.user_fname = '${search_text}'
+        OR b.user_lname = '${search_text}'
+        OR a.auth_phone_no like '%${search_text}%')
+      AND c.active_status = 1
+      AND c.plan_ending_date < now()
+      ORDER BY b.user_creation_date_time DESC`;
     }
     this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
       
@@ -651,6 +686,8 @@ export class BulkemailsendComponent implements OnInit {
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.tableData = res['data'];
         
+      } else {
+        this.tableData = [];
       }
     });
   }
@@ -713,13 +750,12 @@ export class BulkemailsendComponent implements OnInit {
                 FROM user_info AS a
                 LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
                 LEFT JOIN user_religion AS d ON a.user_id = d.user_ID
-                WHERE d.user_caste = '${this.selectedOption}'
-                WHERE a.user_id = '${search_text}'
-                   OR b.auth_ID = '${search_text}'
-                   OR a.user_fname = '${search_text}'
-                   OR a.user_lname = '${search_text}'
-                   ORDER BY a.user_creation_date_time DESC
-                 `;
+                WHERE (a.user_id = '${search_text}'
+                  OR b.auth_ID = '${search_text}'
+                  OR a.user_fname = '${search_text}'
+                  OR a.user_lname = '${search_text}')
+                AND d.user_caste = '${this.selectedOption}'
+                ORDER BY a.user_creation_date_time DESC`;
               }
 
               
@@ -747,6 +783,8 @@ export class BulkemailsendComponent implements OnInit {
               );
             }
           });
+        } else {
+          this.tableData = [];
         }
       });
     } else {
@@ -764,13 +802,12 @@ export class BulkemailsendComponent implements OnInit {
                 FROM user_info AS a
                 LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
                 LEFT JOIN user_religion AS d ON a.user_id = d.user_ID
-                WHERE d.user_caste = '${this.selectedOption}'
-                WHERE a.user_id = '${search_text}'
-                   OR b.auth_ID = '${search_text}'
-                   OR a.user_fname = '${search_text}'
-                   OR a.user_lname = '${search_text}'
-                   ORDER BY a.user_creation_date_time DESC
-                 `;
+                WHERE (a.user_id = '${search_text}'
+                  OR b.auth_ID = '${search_text}'
+                  OR a.user_fname = '${search_text}'
+                  OR a.user_lname = '${search_text}')
+                AND d.user_caste = '${this.selectedOption}'
+                ORDER BY a.user_creation_date_time DESC`;
       }
 
       
@@ -823,11 +860,9 @@ export class BulkemailsendComponent implements OnInit {
       };
 
       
-      this.alert.success('Email Sent', 'Success');
-      this.ngOnInit();
-      this.ApiService.sendCustmMail(param).subscribe((res: any) => {
-        // this.alert.success('Email Sent', 'Success');
-        // this.ngOnInit();
+      this.ApiService.sendCustmMail(param).subscribe(() => {
+        this.alert.success('Email Sent', 'Success');
+        this.ngOnInit();
       });
     }
   }
@@ -869,6 +904,8 @@ export class BulkemailsendComponent implements OnInit {
         this.filenameints = res.Filename;
         this.imgview = true;
         this.selectedImage = undefined;
+      } else {
+        Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
       }
     })
   }

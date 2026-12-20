@@ -51,7 +51,7 @@ export class HomepagecontentComponent implements OnInit {
           });
         } else {
           Swal.fire({
-            icon: 'success',
+            icon: 'warning',
             text: res.message
           });
         }
@@ -61,7 +61,7 @@ export class HomepagecontentComponent implements OnInit {
     } else {
       Swal.fire({
         icon: 'error',
-        text: 'Please Enter Your Privacy Policy'
+        text: 'Please Enter Your Home Page Content'
       })
     }
    

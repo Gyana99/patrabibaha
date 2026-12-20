@@ -17,7 +17,7 @@ export class TicketComponent implements OnInit {
   collectionSize: any = 10;
   offset = 1;
   pegination_required: boolean = false;
-  currentFunction: string = 'getalltable';
+  currentFunction: string = 'getallFeedback';
   filterText: any;
   tableData: any;
   totalDataCount: number = 0;
@@ -29,7 +29,9 @@ export class TicketComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.getallFeedback(0, this.totalFetchrecord);
+    this.page = 1;
+    this.offset = 1;
+    this.getallFeedback(0, this.apiFetchRecordLimit);
   }
   getallFeedback(
     start: number,
@@ -37,21 +39,28 @@ export class TicketComponent implements OnInit {
     loadSpecificData: boolean = false,
     search_text?: any
   ) {
-    let query = ` SELECT *,COUNT(*) OVER () AS total_count FROM contact_admin
-                ORDER BY created_At DESC
-              LIMIT ${limit} OFFSET ${start};`;
+    const where = loadSpecificData
+      ? `WHERE (user_Id LIKE '%${search_text}%'
+        OR ticket_no LIKE '%${search_text}%'
+        OR user_content LIKE '%${search_text}%')`
+      : '';
+    const paging = loadSpecificData ? '' : `LIMIT ${limit} OFFSET ${start}`;
+    const query = `SELECT *, COUNT(*) OVER () AS total_count FROM contact_admin
+      ${where}
+      ORDER BY created_At DESC ${paging}`;
     this.ApiParameter.fetchDataFormQuery(query).subscribe((resd: any) => {
       if (resd.success && resd['data'].length > 0) {
-
         this.tableData = resd['data'];
         this.totalDataCount = resd['data'][0].total_count;
-
         this.totalFetchrecord = start + resd['data'].length;
         this.collectionSize =
           Math.ceil(resd['data'][0].total_count / this.apiFetchRecordLimit) *
           10;
-
-        this.tableData = resd['data'];
+      } else {
+        this.tableData = [];
+        this.totalDataCount = 0;
+        this.totalFetchrecord = 0;
+        this.collectionSize = 1;
       }
     });
   }
@@ -98,6 +107,8 @@ export class TicketComponent implements OnInit {
       if (res.success && res['data'].length > 0) {
         this.collectionSize = res['data'].length;
         this.tableData = res['data'];
+      } else {
+        this.tableData = [];
       }
     });
   }

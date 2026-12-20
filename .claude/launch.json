@@ -10,6 +10,25 @@
       ],
       "port": 4310,
       "autoPort": false
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node-backend-api/src/server.js"
+      ],
+      "port": 3000,
+      "autoPort": false
+    },
+    {
+      "name": "admin",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd Patarabibaha-Admin && set NG_CLI_ANALYTICS=false&& node node_modules/@angular/cli/bin/ng.js serve --port 52502"
+      ],
+      "port": 52502,
+      "autoPort": false
     }
   ]
 }

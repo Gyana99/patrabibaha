@@ -107,6 +107,8 @@ export class PhonevalidationComponent implements OnInit {
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.finaldata = res['data'];
 
+      } else {
+        this.finaldata = [];
       }
     });
   }
@@ -116,6 +118,7 @@ export class PhonevalidationComponent implements OnInit {
   approve(data: any) {
     Swal.fire({
       icon: 'question',
+      showCancelButton: true,
       text: 'Do You Want to Approve',
     }).then((r: any) => {
       if (r.isConfirmed) {
@@ -200,6 +203,8 @@ export class PhonevalidationComponent implements OnInit {
 
         this.tableData = res['data'];
 
+      } else {
+        this.tableData = [];
       }
     });
   }
@@ -246,6 +251,8 @@ export class PhonevalidationComponent implements OnInit {
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.finaldata = res['data'];
 
+      } else {
+        this.finaldata = [];
       }
     });
 
@@ -284,6 +291,8 @@ export class PhonevalidationComponent implements OnInit {
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.finaldata = res['data'];
 
+      } else {
+        this.finaldata = [];
       }
     });
 

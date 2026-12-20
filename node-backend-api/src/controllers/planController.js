@@ -10,6 +10,7 @@ const logger = require('../utils/logger');
 const { HttpError } = require('../utils/httpError');
 const { send, sendEmpty } = require('../utils/response');
 const { opt } = require('../helpers/input');
+const { isAdmin } = require('../middleware/jwtAuth');
 
 async function editedPlan(userid) {
   const rows = await db.query('SELECT * FROM edited_plan_details WHERE User_id = ? LIMIT 1', [userid]);
@@ -43,6 +44,13 @@ async function sendMessageCalculation(req, res) {
 }
 
 async function horscopeCalculation(req, res) {
+  // A member may only use their own horoscope views (any id was accepted before).
+  if (!isAdmin(req)) {
+    const me = await require('./memberAccessController').callerId(req);
+    if (!me || String(me).toLowerCase() !== String(userid(req)).toLowerCase()) {
+      return send(res, { status: false, success: false, message: 'Unauthorized Access' }, 403);
+    }
+  }
   return send(res, await decrement(userid(req), 'horscope', { used: 'Plan End', notDone: 'Not Done database issue' }));
 }
 
@@ -97,8 +105,7 @@ async function socialLinks() {
 
 async function activeLogo() {
   const rows = await db.query('SELECT image FROM logo_table WHERE status = 1 LIMIT 1');
-  if (!rows.length) throw new Error('Attempt to read property "image" on null');
-  return rows[0].image;
+  return rows.length ? rows[0].image : '';
 }
 
 /** Send "Membership Expired" to every user whose active plan has ended. Returns the number queued. */
@@ -160,7 +167,6 @@ async function runSendMatches() {
       const links = await socialLinks();
       const icon = await db.query('SELECT * FROM logo_table WHERE status = 1');
       /* eslint-enable no-await-in-loop */
-      if (!icon.length) throw new Error('Undefined array key 0');
       mail.queue({
         view: 'mail.sendmatchs',
         data: {
@@ -173,8 +179,8 @@ async function runSendMatches() {
           user_email: user.user_email,
           Alluser: all,
           Subject: 'Find Your Matches',
-          imageurl: `${site}storage/logo_image/${icon[0].image}`,
-          logo: icon[0].image,
+          imageurl: `${site}storage/logo_image/${icon[0]?.image ?? ''}`,
+          logo: icon[0]?.image ?? '',
           date: php.phpDate('d M Y'),
           baner: `${site}storage/newm.jpg`,
           foter: `${site}storage/bg.jpg`,

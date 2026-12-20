@@ -393,3 +393,91 @@
     margin-left: 80%;
   }
 }
+/* Action button rows: wrap on small screens instead of running off the left edge. */
+@media (max-width: 991px) {
+  .outline {
+    flex-wrap: wrap;
+    height: auto !important;
+    row-gap: 8px;
+  }
+}
+
+// ------------------------------------------------------------------ SweetAlert2 (all admin popups)
+// Admin colours for every Swal popup, and always above Bootstrap / Material modals, the PrimeNG
+// galleria (z-index 100000) and the member photo viewer.
+.swal2-container {
+  z-index: 200000 !important;
+}
+
+.swal2-popup {
+  border-radius: 16px !important;
+  font-family: inherit;
+  max-width: calc(100vw - 24px);
+}
+
+.swal2-title {
+  font-size: 1.2rem !important;
+  color: #1e293b !important;
+}
+
+.swal2-html-container {
+  font-size: 0.92rem !important;
+  color: #475569 !important;
+  overflow-wrap: anywhere;
+}
+
+.swal2-styled.swal2-confirm {
+  border-radius: 10px !important;
+  background: linear-gradient(120deg, #e2331f, #ff4742) !important;
+  box-shadow: none !important;
+  font-weight: 600;
+
+  &.pb-swal-danger {
+    background: #dc2626 !important;
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 3px rgba(255, 71, 66, 0.35) !important;
+  }
+}
+
+.swal2-styled.swal2-cancel,
+.swal2-styled.swal2-deny {
+  border-radius: 10px !important;
+  color: #334155 !important;
+  background: #eef0f4 !important;
+  font-weight: 600;
+
+  &:focus-visible {
+    box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.3) !important;
+  }
+}
+
+.swal2-textarea {
+  border-radius: 10px !important;
+  font-size: 0.9rem !important;
+}
+
+.swal2-validation-message {
+  border-radius: 10px;
+  font-size: 0.85rem !important;
+}
+
+.swal2-loader {
+  border-color: #ff4742 transparent #ff4742 transparent !important;
+}
+
+.swal2-timer-progress-bar {
+  background: rgba(255, 71, 66, 0.55) !important;
+}
+
+@media (max-width: 480px) {
+  .swal2-popup {
+    padding: 1rem 0.75rem !important;
+  }
+
+  .swal2-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}

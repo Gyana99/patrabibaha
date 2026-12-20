@@ -49,7 +49,7 @@ export class DesignationComponent implements OnInit {
   ngOnInit(): void {
     this.allId = [];
     this.Employer = new FormGroup({
-      designation: new FormControl('')
+      designation: new FormControl('', [Validators.required])
     });
 
     this.action= 'Submit';
@@ -73,7 +73,7 @@ export class DesignationComponent implements OnInit {
             "created_At": moment().toISOString()
           },
         }
-        this.ApiParameter.savedata('designation', updateData).subscribe((res: any) => {
+        this.ApiParameter.saveUnique('designation', updateData, ['designation']).subscribe((res: any) => {
 
           if (res.success) {
             Swal.fire({
@@ -84,7 +84,7 @@ export class DesignationComponent implements OnInit {
             });
           } else {
             Swal.fire({
-              icon: 'success',
+              icon: 'warning',
               text: res.message
             });
           }
@@ -96,7 +96,7 @@ export class DesignationComponent implements OnInit {
           },
           "whereConditions":{id:this.rdata[0].id}
         }
-        this.ApiParameter.updatedata('designation', updateData1).subscribe((res: any) => {
+        this.ApiParameter.updateUnique('designation', updateData1, ['designation']).subscribe((res: any) => {
 
           if (res.success) {
             Swal.fire({
@@ -115,7 +115,7 @@ export class DesignationComponent implements OnInit {
             });
           } else {
             Swal.fire({
-              icon: 'success',
+              icon: 'warning',
               text: res.message
             });
           }
@@ -126,7 +126,7 @@ export class DesignationComponent implements OnInit {
     } else {
       Swal.fire({
         icon: 'error',
-        text: 'Please Enter Employer In Name'
+        text: 'Please Enter Designation'
       })
     }
 
@@ -191,6 +191,12 @@ export class DesignationComponent implements OnInit {
     })
   }
   deleted(data:any){
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
 
     this.blockUI.start('Deleting...')
     this.ApiParameter.deletedata('designation', { "whereConditions": { id: data } }).subscribe((res: any) => {
@@ -202,6 +208,7 @@ export class DesignationComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error')
       }
+    });
     });
   }
 

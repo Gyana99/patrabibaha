@@ -86,7 +86,7 @@
         "SUPER_ADMIN"
       ],
       "hidden": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenuActive": false
     },
     {
@@ -97,7 +97,7 @@
       "text": "Dashboard",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "roles": [
         "SUPER_ADMIN"
       ]
@@ -109,7 +109,7 @@
       "text": "User Details",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/alluserdata",
@@ -192,7 +192,7 @@
       "text": "User membership",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/addtopaid",
@@ -215,7 +215,7 @@
       "text": "Login Activity",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/u-c",
@@ -280,7 +280,7 @@
       "text": "Management",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/country-page",
@@ -290,7 +290,6 @@
           "routerLink": "/socialmedia-page",
           "text": "Socialmedia"
         },
-
         {
           "routerLink": "/state-page",
           "text": "State"
@@ -380,11 +379,11 @@
       "text": "UI-Interface",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
-          "routerLink": "/u-c",
-          "text": "Basic Site Seting"
+          "routerLink": "/website-branding",
+          "text": "Basic Site Setting"
         },
         {
           "routerLink": "/privacypolicy-page",
@@ -443,7 +442,21 @@
           "text": "Firebase Setting"
         }
       ]
-
+    },
+    {
+      "order": 7,
+      "routerLink": "",
+      "icon": "mdi mdi-settings",
+      "text": "Settings",
+      "hidden": false,
+      "submenuActive": false,
+      "displayInSideNav": true,
+      "submenu": [
+        {
+          "routerLink": "/website-branding",
+          "text": "Website Branding"
+        }
+      ]
     },
     {
       "order": 8,
@@ -452,7 +465,7 @@
       "text": "Membership",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/viweplan-page",
@@ -473,13 +486,13 @@
       ]
     },
     {
-      "order":9,
+      "order": 9,
       "routerLink": "",
       "icon": "fa-solid fa-crown",
       "text": "Match Making",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/match-makng-page",
@@ -502,7 +515,7 @@
       "text": "Approval Notice",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/approve/userapprove-page",
@@ -574,7 +587,7 @@
       "text": "Coupone Code",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true
+      "displayInSideNav": true
     },
     {
       "order": 12,
@@ -583,7 +596,7 @@
       "text": "Lead Generation",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/u-c",
@@ -606,7 +619,7 @@
       "text": "Staff",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/u-c",
@@ -641,7 +654,7 @@
       "text": "Franchise",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/u-c",
@@ -680,7 +693,7 @@
       "text": "Payment Gateway",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/u-c",
@@ -703,7 +716,7 @@
       "text": "Email Configuration",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/u-c",
@@ -722,7 +735,7 @@
       "text": "SMS Configuration",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/u-c",
@@ -741,7 +754,7 @@
       "text": "Send Bulk Email and SMS",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/bulkemail",
@@ -760,7 +773,7 @@
       "text": "Advertisement",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/banner-adv",
@@ -775,7 +788,7 @@
       "text": "Wedding Planer",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": []
     },
     {
@@ -785,7 +798,7 @@
       "text": "Admin Support",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true,
+      "displayInSideNav": true,
       "submenu": [
         {
           "routerLink": "/support-ticket",
@@ -805,7 +818,7 @@
       "text": "Database Backup",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true
+      "displayInSideNav": true
     },
     {
       "order": 23,
@@ -815,69 +828,63 @@
       "text": "Report ",
       "hidden": false,
       "submenuActive": false,
-      "displayInSideNav":true
-    }
-    ,
+      "displayInSideNav": true
+    },
     {
       "order": 24,
       "requiredRouterLink": true,
       "routerLink": "/role_management",
       "text": "Role Management",
-      "displayInSideNav":false
+      "displayInSideNav": false
     },
-	  {
+    {
       "order": 25,
       "requiredRouterLink": true,
       "routerLink": "/user",
       "text": "User View",
-      "displayInSideNav":false
+      "displayInSideNav": false
     },
     {
       "order": 26,
       "requiredRouterLink": true,
       "routerLink": "/matches-page",
       "text": "Match Page By Id",
-      "displayInSideNav":false
+      "displayInSideNav": false
     },
     {
       "order": 27,
       "requiredRouterLink": true,
       "routerLink": "/view-spotlight",
       "text": "View Spotlight",
-      "displayInSideNav":false
+      "displayInSideNav": false
     },
     {
       "order": 28,
       "requiredRouterLink": true,
       "routerLink": "/pass",
       "text": "Change Password From Admin End",
-      "displayInSideNav":false
+      "displayInSideNav": false
     },
     {
       "order": 29,
       "requiredRouterLink": true,
       "routerLink": "/plan-Deatils",
       "text": "User Plan Details View",
-      "displayInSideNav":false
+      "displayInSideNav": false
     },
     {
       "order": 30,
       "requiredRouterLink": false,
       "routerLink": "/approve",
       "text": "Approval",
-      "displayInSideNav":false
+      "displayInSideNav": false
     },
     {
       "order": 31,
       "requiredRouterLink": false,
       "routerLink": "/auth",
       "text": "Two Step Verification",
-      "displayInSideNav":false
+      "displayInSideNav": false
     }
-
-
-
-
-
   ]
 }

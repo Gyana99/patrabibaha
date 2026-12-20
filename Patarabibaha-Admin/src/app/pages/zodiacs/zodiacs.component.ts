@@ -349,7 +349,7 @@ export class ZodiacsComponent implements OnInit {
             created_date_time: moment().format('YYYY-MM-DD HH:mm:ss'),
           },
         };
-        this.ApiParameter.savedata('zodiacs', updateData).subscribe(
+        this.ApiParameter.saveUnique('zodiacs', updateData, ['name']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -360,7 +360,7 @@ export class ZodiacsComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -386,7 +386,7 @@ export class ZodiacsComponent implements OnInit {
           },
           whereConditions: { id: this.id },
         };
-        this.ApiParameter.updatedata('zodiacs', updateData).subscribe(
+        this.ApiParameter.updateUnique('zodiacs', updateData, ['name']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -406,7 +406,7 @@ export class ZodiacsComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -424,7 +424,6 @@ export class ZodiacsComponent implements OnInit {
       projection: ['*'],
       whereConditions: { id: data },
     }).subscribe((res: any) => {
-      console.log(res['data']);
       this.button = 'Update';
       if (res.success) {
         this.tempvar = res['data'][0].name;

@@ -4,8 +4,8 @@
 //   border: 1px solid #ccc;
 // }
 
-@media only screen and (min-width: 1024px) {
-  /* Your CSS styles for mobile devices go here */
+@media only screen and (min-width: 992px) {
+  /* Same breakpoint as the theme: from here the side bar is always visible. */
   #sidebar {
     position: fixed;
     left: 0;

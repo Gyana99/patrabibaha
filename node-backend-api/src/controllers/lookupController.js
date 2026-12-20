@@ -6,8 +6,8 @@
  *  /termandcondition, /aboutus, /socialMediaLink, /getsocialMediaLink).
  *
  * An unknown "status" left $user_arr undefined in PHP (HTTP 500); kept.
- * /aboutus is public in Lumen, including its insert/update actions: those two now require an
- * admin token (the admin app always sends one).
+ * The insert / update actions were open to any caller (/aboutus even without a token); they now
+ * require an admin token, which the admin app always sends. Reading is unchanged.
  */
 const db = require('../config/database');
 const php = require('../utils/php');
@@ -31,6 +31,13 @@ function input(req) {
 
 const is = (status, code) => php.looseEquals(status, code);
 const like = (v) => `%${v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v)}%`;
+
+/** Answers 401 and returns true when a non-admin asks for an insert / update action. */
+function refuseWrite(req, res) {
+  if (isAdmin(req)) return false;
+  send(res, { error: 'Token not provided' }, 401);
+  return true;
+}
 
 function undefinedResult() {
   return new HttpError(500, 'Undefined variable $user_arr', { expose: false });
@@ -81,6 +88,7 @@ async function getsocialMediaLink(req, res) {
 
 async function country(req, res) {
   const { get, status } = input(req);
+  if (is(status, 21) && refuseWrite(req, res)) return undefined;
   let result;
   if (is(status, 21)) result = await insertResult('INSERT INTO countries (country_name) VALUES (?)', [get('country')], 'Data Inserted Successfully !', 'Data not Inserted !');
   if (is(status, 211)) result = await listOrEmpty('SELECT * FROM countries ORDER BY name');
@@ -91,6 +99,7 @@ async function country(req, res) {
 
 async function state(req, res) {
   const { get, status } = input(req);
+  if (is(status, 21) && refuseWrite(req, res)) return undefined;
   let result;
   if (is(status, 21)) {
     result = await insertResult('INSERT INTO states (country_id, state_name) VALUES (?, ?)', [get('countryid'), get('state')], 'Data Inserted Successfully !', 'Data not Inserted !');
@@ -127,8 +136,9 @@ async function nakshatra(req, res) {
 
 async function annualIncome(req, res) {
   const { get, status } = input(req);
+  if ((is(status, 25) || is(status, 26)) && refuseWrite(req, res)) return undefined;
   let result;
-  if (is(status, 23)) result = await listOrEmpty('SELECT * FROM annual_income');
+  if (is(status, 23)) result = await listOrEmpty('SELECT * FROM annual_income ORDER BY annualincome IS NULL, annualincome ASC, id ASC'); // low to high
   if (is(status, 24)) result = await listOrEmpty('SELECT * FROM annual_income WHERE annualincome LIKE ?', [like(get('annualincome'))]);
   if (is(status, 25)) result = await insertResult('INSERT INTO annual_income (annualincome) VALUES (?)', [get('annualincome')], 'Data Inserted Successfully!', 'Data Not Inserted!');
   if (is(status, 26)) {
@@ -146,14 +156,14 @@ async function city(req, res) {
 }
 
 /** privacy_policy / contactus / termand_condition / about_us share one shape. */
-function contentEndpoint(table, column, inputKey, { adminWrites = false } = {}) {
+function contentEndpoint(table, column, inputKey) {
   return async (req, res) => {
     const { get, status } = input(req);
     let result;
     if (is(status, 25)) {
       result = await listOrEmpty(`SELECT * FROM ${table}`);
     } else if (is(status, 26) || is(status, 27)) {
-      if (adminWrites && !isAdmin(req)) return send(res, { error: 'Token not provided' }, 401);
+      if (refuseWrite(req, res)) return undefined;
       if (is(status, 26)) {
         result = await insertResult(`INSERT INTO ${table} (${column}) VALUES (?)`, [get(inputKey)], 'Data Insert Successfully!', 'Data Not Insert');
       } else {
@@ -177,5 +187,5 @@ module.exports = {
   privacypolicy: contentEndpoint('privacy_policy', 'privacy_policy_content', 'privacypolicy'),
   contactus: contentEndpoint('contactus', 'contact_us_content', 'contactus'),
   termandcondition: contentEndpoint('termand_condition', 'termand_condition_content', 'termandcondition'),
-  aboutus: contentEndpoint('about_us', 'about_us_content', 'aboutus', { adminWrites: true }),
+  aboutus: contentEndpoint('about_us', 'about_us_content', 'aboutus'),
 };

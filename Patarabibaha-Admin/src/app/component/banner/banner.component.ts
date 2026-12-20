@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { readImageFile } from 'src/app/script/image-file';
 import { CommonService } from 'src/app/services/common.service';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import Swal from 'sweetalert2';
@@ -34,25 +35,18 @@ export class BannerComponent implements OnInit {
     this.fatchdata();
   }
   handleInputChange(e: any) {
-    var file = e.dataTransfer ? e.dataTransfer.files[0] : e.target.files[0];
-    var pattern = /image-*/;
-    var reader = new FileReader();
-    if (!file.type.match(pattern)) {
-      alert('invalid format');
-      return;
-    }
-    reader.onload = this._handleReaderLoaded.bind(this);
-    reader.readAsDataURL(file);
-  }
-  _handleReaderLoaded(e: any) {
-    let reader = e.target;
-    this.banner.patchValue({
-      image : reader.result
-    })
-    this.imageSrc = reader.result;
+    readImageFile(e, (dataUrl) => {
+      this.banner.patchValue({ image: dataUrl });
+      this.imageSrc = dataUrl;
+    });
   }
 
   submit() {
+    if (this.banner.invalid || !/^\d+$/.test(String(this.banner.value.index).trim())) {
+      Swal.fire({ icon: 'error', text: 'Please choose an image and enter its order number.' });
+      return;
+    }
+    this.banner.patchValue({ date: moment().toISOString() });
     this.blockUI.start("Please wait...")
     this.CommonService.bannerUplode(this.banner.value).subscribe((res: any) => {
       this.blockUI.stop()
@@ -75,9 +69,7 @@ export class BannerComponent implements OnInit {
 
   fatchdata() {
     this.ApiParameter.fetchdata('banner_image', { "projection": ["*"] }).subscribe((res: any) => {
-      if (res.success && res['data'].length > 0) {
-        this.image = res['data'];
-      }
+      this.image = res.success ? res['data'] : [];
     })
   }
 
@@ -85,6 +77,7 @@ export class BannerComponent implements OnInit {
 
     Swal.fire({
       icon: 'question',
+      showCancelButton: true,
       text: 'Do You Want to Delete'
     }).then((r: any) => {
       
@@ -108,6 +101,7 @@ export class BannerComponent implements OnInit {
 
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want to Unpublish'
       }).then((r: any) => {
 
@@ -141,6 +135,7 @@ export class BannerComponent implements OnInit {
     } else if (status == 0) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want to Publish'
       }).then((r: any) => {
 

@@ -53,7 +53,7 @@
                               </tr>
                           </thead>
                           <tbody class="table-body table-striped">
-                            <tr *ngFor="let data of finaldata | fillter:['created_At']:filterText ; index as i" [class]="data.phone_no_request == 0 ? '':'colorforbg'">
+                            <tr *ngFor="let data of finaldata | fillter:['user_fname','user_lname','user_full_name','user_id','user_email','auth_phone_no']:filterText ; index as i" [class]="data.phone_no_request == 0 ? '':'colorforbg'">
 
                                 <td>{{i+1}}</td>
                                 <td>

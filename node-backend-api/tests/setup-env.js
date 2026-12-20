@@ -20,7 +20,12 @@ const defaults = {
   ADMIN_GATE_SECOND_PASS: 'second-gate-test',
   // one folder per Jest worker process: suites clean up their folder in afterAll
   UPLOAD_PATH: path.join(os.tmpdir(), `patrabibaha-node-test-uploads-${process.pid}`),
-  MAIL_MAILER: 'log',
+  MAIL_DRIVER: 'log',
+  MAIL_TEST_MODE: 'false', // nothing is sent in log mode; the tests check the real recipient
+  MAIL_REGISTRATION_ENABLED: 'true',
+  MAIL_PROFILE_LIKE_ENABLED: 'true',
+  MAIL_NEW_MESSAGE_ENABLED: 'true',
+  MAIL_PROFILE_VIEW_ENABLED: 'true',
   LOG_TO_FILE: 'false',
   AUTH_COOKIE_SECURE: 'false',
 };

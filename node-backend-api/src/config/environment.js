@@ -78,7 +78,6 @@ const config = {
     secret: str('JWT_SECRET', ''),
     /** Lumen issued 12 hour tokens (Carbon::now()->addHours(12)). */
     expiresInHours: int('JWT_EXPIRES_IN_HOURS', 12),
-    resetExpiresInHours: int('JWT_RESET_EXPIRES_IN_HOURS', 1),
     /**
      * Lumen put the plain-text password inside every login token. Keep false (recommended):
      * nothing in either Angular app reads that claim.
@@ -105,7 +104,57 @@ const config = {
     serveStatic: bool('SERVE_UPLOADS', true),
     /** Allow private document folders (idproof, paymentslip, horoscope) to be served only with a valid JWT. */
     privateFolders: list('PRIVATE_UPLOAD_FOLDERS', ['idproof', 'paymentslip', 'horoscope']),
+    /**
+     * Public address of UPLOAD_PATH, used for absolute links (e-mail logos, social sharing image).
+     * In production this is usually the Apache-served folder, e.g. https://example.com/storage/.
+     */
+    publicUrl: str('PUBLIC_STORAGE_URL', '') || `${str('APP_URL', 'http://localhost:3000').replace(/\/+$/, '')}/storage/`,
   },
+
+  branding: {
+    /** Seconds the branding settings stay cached in memory (a save clears the cache at once). */
+    cacheSeconds: int('BRANDING_CACHE_SECONDS', 60),
+    /** Largest logo / favicon upload in KB. */
+    maxUploadKb: int('BRANDING_MAX_UPLOAD_KB', 2048),
+    /** SVG logos are refused unless this is true; when allowed they are sanitised first. */
+    allowSvg: bool('BRANDING_ALLOW_SVG', false),
+  },
+
+  /**
+   * Copy of every new registration to a second site (e.g. choicemarriage.com) through that site's
+   * existing API: POST <apiUrl>addUserDataFirstApi10 (registration with our profile ID) and
+   * addUserDataSecondApi (name / date of birth changed in registration step 2).
+   * Off unless MEMBER_SYNC_ENABLED=true.
+   */
+  memberSync: {
+    enabled: bool('MEMBER_SYNC_ENABLED', false),
+    apiUrl: str('MEMBER_SYNC_API_URL', 'https://choicemarriage.com/backend-api/public/').replace(/\/*$/, '/'),
+    /** Stored in data_come_from on the other site so its admins see where the member registered (default FRONTEND_URL). */
+    source: str('MEMBER_SYNC_SOURCE', ''),
+    timeoutSeconds: Math.max(5, int('MEMBER_SYNC_TIMEOUT_SECONDS', 20)),
+    pollSeconds: Math.max(10, int('MEMBER_SYNC_POLL_SECONDS', 30)),
+    maxAttempts: Math.max(1, int('MEMBER_SYNC_MAX_ATTEMPTS', 6)),
+  },
+
+  /**
+   * Central ChoiceMarriage sync of approvals and approved updates (src/services/centralSync/).
+   * The same code on every website; only these values differ per deployment.
+   *   sender:   this website's stable id (never the domain) and its API key at the central platform
+   *   receiver: CENTRAL_RECEIVER_ENABLED=true only on the central platform itself
+   */
+  centralSync: {
+    enabled: bool('CENTRAL_SYNC_ENABLED', false),
+    siteId: str('CENTRAL_SYNC_SITE_ID', '').trim(),
+    apiBaseUrl: str('CENTRAL_API_BASE_URL', '').trim().replace(/\/*$/, '/'),
+    apiKey: str('CENTRAL_API_KEY', ''),
+    timeoutMs: Math.max(2000, int('CENTRAL_SYNC_TIMEOUT_MS', 30000)),
+    maxRetries: Math.max(1, int('CENTRAL_SYNC_MAX_RETRIES', 5)),
+    pollSeconds: Math.max(5, int('CENTRAL_SYNC_POLL_SECONDS', 30)),
+    /** Largest file sent with an event (photos, documents); larger files are reported, not sent. */
+    maxFileBytes: Math.max(1, int('CENTRAL_SYNC_MAX_FILE_MB', 5)) * 1024 * 1024,
+    receiverEnabled: bool('CENTRAL_RECEIVER_ENABLED', false),
+  },
+
 
   cors: {
     /** Lumen CorsMiddleware allow-list; other origins received "*" (no credentials). */
@@ -125,21 +174,56 @@ const config = {
     loginMax: int('LOGIN_RATE_MAX', 20),
     apiWindowMs: int('API_RATE_WINDOW_MINUTES', 1) * 60 * 1000,
     apiMax: int('API_RATE_MAX', 600),
+    /** Password reset: requests and token checks per address, inside the login window. */
+    resetMax: int('RESET_RATE_MAX', 10),
   },
 
   mail: {
-    /** smtp | log  — "log" never sends (default outside production). */
-    mailer: str('MAIL_MAILER', nodeEnv === 'production' ? 'smtp' : 'log'),
+    /** Master switch: false = no e-mail of any kind leaves the server. */
+    enabled: bool('MAIL_ENABLED', true),
+    /** smtp | log  — "log" never sends (default outside production). MAIL_MAILER is the older name. */
+    mailer: str('MAIL_DRIVER') || str('MAIL_MAILER') || (nodeEnv === 'production' ? 'smtp' : 'log'),
     host: str('MAIL_HOST', ''),
     port: int('MAIL_PORT', 587),
-    username: str('MAIL_USERNAME', ''),
+    username: str('MAIL_USER') || str('MAIL_USERNAME'),
     password: str('MAIL_PASSWORD', ''),
+    /** true = TLS from the first byte (port 465); false = plain connection upgraded with STARTTLS (587 / 2525). */
+    secure: bool('MAIL_SECURE', int('MAIL_PORT', 587) === 465 || str('MAIL_ENCRYPTION') === 'ssl'),
+    /** tls = refuse to send unless STARTTLS succeeds (only used when secure is false). */
     encryption: str('MAIL_ENCRYPTION', 'tls'),
     fromAddress: str('MAIL_FROM_ADDRESS', 'info@choicemarriage.com'),
     fromName: str('MAIL_FROM_NAME', 'choicemarriage'),
+    /** Test mode sends EVERY message to testRecipient. On by default outside production. */
+    testMode: bool('MAIL_TEST_MODE', nodeEnv !== 'production'),
+    testRecipient: str('MAIL_TEST_RECIPIENT', ''),
     /** Public site used inside e-mails (Lumen hard-coded https://choicemarriage.com/). */
     publicSiteUrl: str('MAIL_ASSET_BASE_URL', 'https://choicemarriage.com/'),
     teamName: str('MAIL_TEAM_NAME', 'choicemarriage'),
+    /** Branding of the notification e-mails (src/templates/email). */
+    brandName: 'Patarabibaha',
+    logoUrl: str('MAIL_LOGO_URL') || 'https://patarabibaha.com/assets/img/brand/patarabibaha-logo.png',
+    supportEmail: str('MAIL_SUPPORT_EMAIL', ''),
+
+    /**
+     * One switch per notification. The four new ones stay off until they are set, so deploying the
+     * code cannot start mailing members by itself; password reset existed before and stays on.
+     */
+    notifications: {
+      registration: bool('MAIL_REGISTRATION_ENABLED', false),
+      forgot_password: bool('MAIL_FORGOT_PASSWORD_ENABLED', true),
+      profile_like: bool('MAIL_PROFILE_LIKE_ENABLED', false),
+      new_message: bool('MAIL_NEW_MESSAGE_ENABLED', false),
+      profile_view: bool('MAIL_PROFILE_VIEW_ENABLED', false),
+    },
+    profileViewCooldownHours: int('MAIL_PROFILE_VIEW_COOLDOWN_HOURS', 24),
+    messageCooldownMinutes: int('MAIL_MESSAGE_COOLDOWN_MINUTES', 15),
+    resetTokenExpiryMinutes: int('MAIL_RESET_TOKEN_EXPIRY_MINUTES', 15),
+    /** Reset e-mails per account and hour (the per-address limit is RESET_RATE_MAX). */
+    resetMaxPerHour: int('MAIL_RESET_MAX_PER_HOUR', 3),
+    maxAttempts: int('MAIL_MAX_ATTEMPTS', 4),
+    queuePollSeconds: Math.max(5, int('MAIL_QUEUE_POLL_SECONDS', 30)),
+    /** Hold back like / message / view e-mails after this many sends per hour (0 = no limit). */
+    hourlyLimit: int('MAIL_HOURLY_LIMIT', 0),
   },
 
   jobs: {
@@ -156,7 +240,7 @@ const config = {
 
   security: {
     /** Tables the generic CRUD / query endpoints must never expose or modify for non-admin tokens. */
-    adminOnlyTables: list('ADMIN_ONLY_TABLES', ['admin', 'password_resets', 'apierror']),
+    adminOnlyTables: list('ADMIN_ONLY_TABLES', ['admin', 'password_resets', 'apierror', 'email_notification_logs', 'success_story_by_user']),
     /** Columns stripped from generic read results for non-admin tokens. */
     sensitiveColumns: list('SENSITIVE_COLUMNS', ['auth_password', 'password_created_by_admin', 'Password', 'user_otp']),
   },

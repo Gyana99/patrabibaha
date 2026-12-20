@@ -1,29 +1,62 @@
-<div class="card p-3">
-  <label class="text-muted fw-bold">Upload Watermark Images</label>
-  <input type="file" (change)="handleInputChange($event)" #fileUpload class="form-control" id="customFile" />
-  <ng-container *ngIf="imageSrc">
-    <div class="p-3">
-      <img [src]="imageSrc" class="w-100" style="height: 200px;" alt="Uploaded Image">
+<div class="card p-3" #formTop>
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+    <h5 class="mb-0">{{ editingId ? 'Edit Advertisement #' + editingId : 'Add Advertisement' }}</h5>
+    <button *ngIf="editingId" type="button" class="btn btn-sm btn-outline-secondary" (click)="resetForm()">Cancel edit</button>
+  </div>
+
+  <label class="text-muted fw-bold" for="customFile">
+    Advertisement Image <span *ngIf="editingId" class="fw-normal">(choose a file only to replace the current banner)</span>
+  </label>
+  <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" (change)="handleInputChange($event)" #fileUpload
+    class="form-control" id="customFile" />
+  <small class="text-muted">JPG, PNG, GIF or WEBP, up to 5 MB. Wide banners (about 4:1, e.g. 1200 × 300) look best.</small>
+  <div class="adv-preview mt-2" *ngIf="imageSrc || editingImage">
+    <img [src]="imageSrc || (filepath + editingImage)" alt="Advertisement preview">
+  </div>
+
+  <div class="row g-3 mt-1">
+    <div class="col-md-6">
+      <label class="text-muted fw-bold" for="positionSelect">Position</label>
+      <select class="form-select" id="positionSelect" [(ngModel)]="type">
+        <option value="" hidden>Select</option>
+        <option *ngFor="let p of positions" [value]="'' + p.value">{{ p.label }}</option>
+      </select>
+      <small class="text-muted" *ngIf="type">{{ positionWhere(type) }}</small>
     </div>
-  </ng-container>
+    <div class="col-md-6">
+      <label class="text-muted fw-bold" for="advTitle">Title <span class="fw-normal">(optional, used as image text)</span></label>
+      <input type="text" id="advTitle" class="form-control" maxlength="150" [(ngModel)]="title" placeholder="e.g. Wedding Photography Offer" />
+    </div>
+    <div class="col-md-8">
+      <label class="text-muted fw-bold" for="advUrl">Redirect URL <span class="fw-normal">(optional)</span></label>
+      <input type="text" id="advUrl" class="form-control" maxlength="500" [(ngModel)]="redirectUrl"
+        placeholder="https://example.com/offer  or  /membership" />
+      <small class="text-muted">Opens when a visitor clicks the banner. External links open in a new tab.</small>
+    </div>
+    <div class="col-md-4">
+      <label class="text-muted fw-bold" for="advOrder">Display Order</label>
+      <input type="number" id="advOrder" class="form-control" min="0" max="9999" step="1" [(ngModel)]="sortOrder" />
+      <small class="text-muted">Lower numbers show first.</small>
+    </div>
+    <div class="col-md-6">
+      <label class="text-muted fw-bold" for="advStart">Start Date <span class="fw-normal">(optional)</span></label>
+      <input type="date" id="advStart" [(ngModel)]="startDate" class="form-control" [max]="expierDate || null" />
+    </div>
+    <div class="col-md-6">
+      <label class="text-muted fw-bold" for="advExpiry">Expiry Date</label>
+      <input type="date" id="advExpiry" [(ngModel)]="expierDate" class="form-control" [min]="editingId ? null : minDate" />
+    </div>
+  </div>
 
-  <label class="text-muted fw-bold mt-3">Select Type</label>
-  <select class="form-select" id="positionSelect" [(ngModel)]="type">
-    <option value="" hidden>Select</option>
-    <option value="1">Top on Success story</option>
-    <option value="2">Top on Footer</option>
-    <option value="3">After Login</option>
-  </select>
+  <div class="form-check form-switch mt-3">
+    <input class="form-check-input" type="checkbox" id="publishNow" [(ngModel)]="publishNow">
+    <label class="form-check-label text-muted fw-bold" for="publishNow">Active (published on the website)</label>
+  </div>
 
-  <label class="text-muted fw-bold mt-3">Select Expiry Date</label>
-  <input type="date" [(ngModel)]="expierDate" class="form-control" [min]="minDate" />
-
-
-  <div class="form-check mt-3">
+  <div class="form-check mt-2">
     <input class="form-check-input" type="checkbox" id="globalCheck" [(ngModel)]="isGlobal" (change)="onGlobalChange()">
     <label class="form-check-label text-muted fw-bold" for="globalCheck">Global</label>
   </div>
-
   <div class="form-check">
     <input class="form-check-input" type="checkbox" id="cityWiseCheck" [(ngModel)]="isCityWise"
       (change)="onCityWiseChange()">
@@ -51,20 +84,19 @@
       </ng-template>
     </p-dropdown>
     <label class="text-muted fw-bold mt-3">City</label>
-    <p-multiSelect (onChange)="selectCity($event.value)" [options]="citydata" [(ngModel)]="city" class="mb-2"
+    <p-multiSelect [options]="citydata" [(ngModel)]="city" class="mb-2" dataKey="city_name"
       optionLabel="city_name" [filter]="true" placeholder="Select City" [style]="{ width: '100%' }">
-
       <ng-template let-data pTemplate="item">
         <div class="country-item">
           <div>{{ data.city_name }}</div>
         </div>
       </ng-template>
     </p-multiSelect>
-
   </div>
 
-  <br>
-  <button type="button" (click)="submit()" class="btn btn-primary mt-3 w-100">Submit</button>
+  <button type="button" (click)="submit()" [disabled]="saving" class="btn btn-primary mt-4 w-100">
+    {{ editingId ? 'Update Advertisement' : 'Add Advertisement' }}
+  </button>
 </div>
 
 
@@ -114,35 +146,41 @@
                   </th>
                   <th style="cursor: pointer;width:1%">#SI</th>
                   <th style="cursor: pointer; width:25%">Image</th>
-                  <th style="cursor: pointer; width:25%">feature in</th>
+                  <th style="cursor: pointer; width:25%">Position</th>
+                  <th style="cursor: pointer; width:20%">Title / Redirect URL</th>
+                  <th style="cursor: pointer; width:5%">Order</th>
                   <th style="cursor: pointer; width:25%">Created in</th>
                   <th style="cursor: pointer; width:25%">Expiered in</th>
                   <th style="cursor: pointer; width:25%">Status</th>
                   <th style="cursor: pointer; width:25%">City</th>
+                  <th style="width:10%">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                <ng-container *ngFor="let data of tableData | fillter:['name']:filterText ; index as i">
+                <tr *ngIf="!tableData?.length">
+                  <td colspan="11" class="text-center text-muted py-4">No advertisements yet.</td>
+                </tr>
+                <ng-container *ngFor="let data of tableData | fillter:['country','state','city','title','redirect_url']:filterText ; index as i">
                   <tr>
                     <td class="text-center">
-                      <input type="checkbox" class="check" [value]="data?.user_id" (change)="getId(data?.id,$event)"
+                      <input type="checkbox" class="check" [value]="data?.id" (change)="getId(data?.id,$event)"
                         name="" id="">
                     </td>
-                    <td>{{ i+1 }}</td>
+                    <td>{{ offset > 1 ? offset + i + 1 : i + 1 }}</td>
                     <td>
-                      <img [src]="filepath+data?.image" alt="" style="height: 100px;width: auto;">
+                      <img [src]="filepath+data?.image" [alt]="data?.title || 'Advertisement'" class="adv-thumb" loading="lazy" (click)="view(data)">
                     </td>
                     <td>
-                      <div class="btn btn-bold btn-sm btn-font-sm btn-label-success dueLabel" *ngIf="data.type == 1">
-                        Top on Success story
-                      </div>
-                      <div class="btn btn-bold btn-sm btn-font-sm btn-label-success dueLabel" *ngIf="data.type == 2">
-                        Top on Footer
-                      </div>
-                      <div class="btn btn-bold btn-sm btn-font-sm btn-label-success dueLabel" *ngIf="data.type == 3">
-                        After Login
+                      <div class="btn btn-bold btn-sm btn-font-sm btn-label-success dueLabel" [title]="positionWhere(data.type)">
+                        {{ positionLabel(data.type) }}
                       </div>
                     </td>
+                    <td class="adv-link-cell">
+                      <div class="fw-bold" *ngIf="data?.title">{{ data.title }}</div>
+                      <a *ngIf="data?.redirect_url; else noLink" [href]="data.redirect_url" target="_blank" rel="noopener">{{ data.redirect_url }}</a>
+                      <ng-template #noLink><span class="text-muted">No link</span></ng-template>
+                    </td>
+                    <td class="text-center">{{ data?.sort_order ?? 0 }}</td>
                     <td [title]="data?.created_At">
                       <div class="btn btn-bold btn-sm btn-font-sm btn-label-danger dueLabel"> {{data?.created_At |
                         date:'medium' }} </div>
@@ -152,7 +190,7 @@
                         'btn-label-success': getDaysLeft( data?.expirydate) > 0,
                         'btn-label-danger': getDaysLeft( data?.expirydate) < 0
                       }" class="btn btn-bold btn-sm btn-font-sm dueLabel">
-                        {{ data?.expirydate | date:'MMM dd, YYYY' }}
+                        {{ data?.expirydate | date:'MMM dd, y' }}
                       </div><ng-container *ngIf="getDaysLeft( data?.expirydate) > 0">
                         <div class="btn btn-bold btn-sm btn-font-sm btn-label-success dueLabel">
                           {{ getDaysLeft( data?.expirydate) + ' Days Left' }}
@@ -165,7 +203,7 @@
                       </ng-container>
                     </td>
 
-                    <td title="Due In 9 Days">
+                    <td>
                       <div class="btn btn-bold btn-sm btn-font-sm btn-label-danger dueLabel" *ngIf="data.status == 0">
                         NOT PUBLISHED
                       </div>
@@ -173,10 +211,10 @@
                         PUBLISHED
                       </div>
                     </td>
-                    <td title="Due In 9 Days">
+                    <td>
                       <ng-container *ngIf="data.global == 0">
                         <div class="btn btn-bold btn-sm btn-font-sm btn-label-danger dueLabel">
-                          {{ data?.city }}
+                          {{ cityList(data).join(', ') }}
                         </div>
                       </ng-container>
                       <ng-container *ngIf="data.global == 1">
@@ -184,6 +222,14 @@
                           {{ 'Global' }}
                         </div>
                       </ng-container>
+                    </td>
+                    <td class="adv-actions">
+                      <button type="button" class="btn btn-sm btn-outline-info" title="View" (click)="view(data)"><i class="fas fa-eye"></i></button>
+                      <button type="button" class="btn btn-sm btn-outline-primary" title="Edit" (click)="edit(data)"><i class="fas fa-pen"></i></button>
+                      <button type="button" class="btn btn-sm" [ngClass]="data.status == 1 ? 'btn-outline-warning' : 'btn-outline-success'"
+                        [title]="data.status == 1 ? 'Unpublish' : 'Publish'" (click)="toggleStatus(data)">
+                        <i class="fas" [ngClass]="data.status == 1 ? 'fa-toggle-on' : 'fa-toggle-off'"></i>
+                      </button>
                     </td>
                   </tr>
                 </ng-container>

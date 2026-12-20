@@ -4,6 +4,7 @@ import * as moment from 'moment';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import Swal from 'sweetalert2';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { readImageFile } from 'src/app/script/image-file';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -31,22 +32,16 @@ export class BarcodeComponent implements OnInit {
     this.fatchdata();
   }
   handleInputChange(e: any) {
-    var file = e.dataTransfer ? e.dataTransfer.files[0] : e.target.files[0];
-    var pattern = /image-*/;
-    var reader = new FileReader();
-    if (!file.type.match(pattern)) {
-      alert('invalid format');
-      return;
-    }
-    reader.onload = this._handleReaderLoaded.bind(this);
-    reader.readAsDataURL(file);
-  }
-  _handleReaderLoaded(e: any) {
-    let reader = e.target;
-    this.imageSrc = reader.result;
+    readImageFile(e, (dataUrl) => {
+      this.imageSrc = dataUrl;
+    });
   }
 
   submit() {
+    if (!this.imageSrc || !this.upiid || !this.phonenumber || !this.accountholdername) {
+      Swal.fire({ icon: 'error', text: 'Please choose an image and fill in all fields.' });
+      return;
+    }
     let param = {
       image: this.imageSrc,
       upi: this.upiid,
@@ -87,6 +82,7 @@ export class BarcodeComponent implements OnInit {
   delete(id: any) {
     Swal.fire({
       icon: 'question',
+      showCancelButton: true,
       text: 'Do You Want to Delete',
     }).then((r: any) => {
       if (r.isConfirmed) {
@@ -110,6 +106,7 @@ export class BarcodeComponent implements OnInit {
     if (status == 1) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want to Unpublish',
       }).then((r: any) => {
         if (r.isConfirmed) {
@@ -141,6 +138,7 @@ export class BarcodeComponent implements OnInit {
     } else if (status == 0) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want to Publish',
       }).then((r: any) => {
         if (r.isConfirmed) {

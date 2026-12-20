@@ -86,7 +86,7 @@ Lumen registrations: **117** (+ `GET /` closure) · distinct method+path: **112*
 | POST | /sendData | `mailcontroller@sendData` | JWT | JWT |  |
 | POST | /getAllCount | `AppController@getAllCount` | JWT | JWT |  |
 | POST | /checkpass | `forgetPasswordController@checkpass` | JWT | JWT |  |
-| POST | /reset_password | `AuthController@reset_password` | JWT | JWT |  |
+| POST | /reset_password | `AuthController@reset_password` | JWT | one-time reset token |  |
 | POST | /idProofUplode | `uplodeController@idProofUplode` | JWT | JWT |  |
 | POST | /horoscopeUplode | `uplodeController@horoscopeUplode` | JWT | JWT |  |
 | POST | /paymentSlipUplode | `uplodeController@paymentSlipUplode` | JWT | JWT |  |

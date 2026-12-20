@@ -4,6 +4,7 @@ import * as moment from 'moment';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import Swal from 'sweetalert2';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { readImageFile } from 'src/app/script/image-file';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -42,23 +43,16 @@ export class LogoComponent implements OnInit {
   }
 
   handleInputChange(e: any) {
-    var file = e.dataTransfer ? e.dataTransfer.files[0] : e.target.files[0];
-    var pattern = /image-*/;
-    var reader = new FileReader();
-    if (!file.type.match(pattern)) {
-      alert('invalid format');
-      return;
-    }
-    reader.onload = this._handleReaderLoaded.bind(this);
-    reader.readAsDataURL(file);
-  }
-  _handleReaderLoaded(e: any) {
-    let reader = e.target;
-    this.imageSrc = reader.result;
-
+    readImageFile(e, (dataUrl) => {
+      this.imageSrc = dataUrl;
+    });
   }
 
   submit() {
+    if (!this.imageSrc) {
+      Swal.fire({ icon: 'error', text: 'Please choose an image.' });
+      return;
+    }
     this.CommonService.logoUplode({
       image: this.imageSrc,
       date: moment().toISOString(),
@@ -91,8 +85,8 @@ export class LogoComponent implements OnInit {
       LIMIT ${limit} OFFSET ${start}`;
     if (loadSpecificData) {
       quary = `SELECT * , COUNT(*) OVER () AS total_count from logo_table
-      WHERE created_At = '${search_text}'
-         ORDER BY a.user_creation_date_time DESC
+      WHERE created_At LIKE '%${search_text}%'
+         ORDER BY created_At DESC
        `;
     }
     this.blockUI.start('Loading...');
@@ -117,6 +111,7 @@ export class LogoComponent implements OnInit {
   delete(id: any) {
     Swal.fire({
       icon: 'question',
+      showCancelButton: true,
       text: 'Do You Want to Delete',
     }).then((r: any) => {
 
@@ -142,6 +137,7 @@ export class LogoComponent implements OnInit {
     if (status == 1) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want to Unpublish',
       }).then((r: any) => {
         if (r.isConfirmed) {
@@ -174,6 +170,7 @@ export class LogoComponent implements OnInit {
     } else if (status == 0) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Do You Want to Publish',
       }).then((r: any) => {
         if (r.isConfirmed) {
@@ -260,6 +257,8 @@ export class LogoComponent implements OnInit {
 
         this.tableData = res['data'];
 
+      } else {
+        this.tableData = [];
       }
     });
   }

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import * as moment from 'moment';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { memberFilterSql } from 'src/app/script/member-filter';
 import { CommonService } from 'src/app/services/common.service';
 import * as CryptoJS from 'crypto-js';
 
@@ -33,6 +34,7 @@ export class LikeprofileviewComponent implements OnInit {
   offset = 1;
   pegination_required: boolean = false;
   currentFunction: string = 'fatchdata';
+  private filterSql: string = '';
   totalDataCount: any;
   totalFetchrecord: any;
   constructor(
@@ -64,6 +66,13 @@ export class LikeprofileviewComponent implements OnInit {
     let _this: any = this;
     _this[this.currentFunction](0, 10, true, search_text);
   }
+  fillter(event: any) {
+    this.filterSql = memberFilterSql(event, 'a.liked_by_profile_id');
+    this.page = 1;
+    this.offset = 1;
+    let _this: any = this;
+    _this[this.currentFunction](0, this.apiFetchRecordLimit);
+  }
   userpage(data: any) {
     this.router.navigate(['/user', data]);
   }
@@ -82,8 +91,9 @@ export class LikeprofileviewComponent implements OnInit {
     FROM user_like AS a
     LEFT JOIN user_info AS b ON a.liked_by_profile_id = b.user_id
     LEFT JOIN auth_user AS c ON a.liked_by_profile_id = c.auth_ID
+    WHERE 1 = 1${this.filterSql}
     GROUP BY  a.liked_by_profile_id
-    ORDER BY a.id DESC
+    ORDER BY MAX(a.id) DESC
     LIMIT ${limit} OFFSET ${start}
     `;
     
@@ -92,14 +102,13 @@ export class LikeprofileviewComponent implements OnInit {
     FROM user_like AS a
     LEFT JOIN user_info AS b ON a.liked_by_profile_id = b.user_id
     LEFT JOIN auth_user AS c ON a.liked_by_profile_id = c.auth_ID
-    GROUP BY a.user_id
-    ORDER BY a.id DESC
-  WHERE a.liked_by_profile_id = '${search_text}'
-     OR c.auth_ID = '${search_text}'
-     OR b.user_fname = '${search_text}'
-     OR b.user_lname = '${search_text}'
-     OR c.auth_phone_no like '%${search_text}%'
-   `;
+    WHERE (a.liked_by_profile_id = '${search_text}'
+      OR c.auth_ID = '${search_text}'
+      OR b.user_fname = '${search_text}'
+      OR b.user_lname = '${search_text}'
+      OR c.auth_phone_no like '%${search_text}%')${this.filterSql}
+    GROUP BY a.liked_by_profile_id
+    ORDER BY MAX(a.id) DESC`;
   }
     
 

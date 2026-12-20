@@ -50,7 +50,7 @@ export class ReligionComponent implements OnInit {
     this.allId = [];
     this.religion = new FormGroup({
       id: new FormControl(''),
-      religion_name: new FormControl(''),
+      religion_name: new FormControl('', [Validators.required]),
     });
     this.button = 'Submit';
     this.getAllData(0, this.apiFetchRecordLimit);
@@ -69,7 +69,7 @@ export class ReligionComponent implements OnInit {
             created_At: moment().toISOString(),
           },
         };
-        this.ApiParameter.savedata('religion', updateData).subscribe(
+        this.ApiParameter.saveUnique('religion', updateData, ['religion_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -81,7 +81,7 @@ export class ReligionComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -101,7 +101,7 @@ export class ReligionComponent implements OnInit {
           },
           whereConditions: { id: this.religion.value.id },
         };
-        this.ApiParameter.updatedata('religion', updateData).subscribe(
+        this.ApiParameter.updateUnique('religion', updateData, ['religion_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -122,7 +122,7 @@ export class ReligionComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -131,7 +131,7 @@ export class ReligionComponent implements OnInit {
       } else {
         Swal.fire({
           icon: 'error',
-          text: 'Please Enter Highest Education Name',
+          text: 'Please Enter Religion Name',
         });
       }
     }
@@ -210,6 +210,12 @@ export class ReligionComponent implements OnInit {
     });
   }
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('religion', {
       whereConditions: { id: data },
@@ -222,6 +228,7 @@ export class ReligionComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
   publish(id: any, status: any) {

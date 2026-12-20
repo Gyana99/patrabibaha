@@ -51,7 +51,7 @@ export class GotraComponent implements OnInit {
     this.allId = [];
     this.gotragroup = new FormGroup({
       id: new FormControl('', []),
-      name: new FormControl(''),
+      name: new FormControl('', [Validators.required]),
     });
     this.button = 'ADD';
     this.showGotra(0, this.apiFetchRecordLimit);
@@ -71,7 +71,7 @@ export class GotraComponent implements OnInit {
           },
         };
 
-        this.ApiParameter.savedata('gotra', updateData).subscribe(
+        this.ApiParameter.saveUnique('gotra', updateData, ['name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -84,7 +84,7 @@ export class GotraComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -105,7 +105,7 @@ export class GotraComponent implements OnInit {
           },
           whereConditions: { id: this.gotragroup.value.id },
         };
-        this.ApiParameter.updatedata('gotra', updateData).subscribe(
+        this.ApiParameter.updateUnique('gotra', updateData, ['name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -124,7 +124,7 @@ export class GotraComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -198,6 +198,12 @@ export class GotraComponent implements OnInit {
   }
 
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('gotra', {
       whereConditions: { id: data },
@@ -210,6 +216,7 @@ export class GotraComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
   publish(id: any, status: any) {

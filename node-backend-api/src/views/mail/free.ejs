@@ -180,24 +180,24 @@
         </div>
         <p class="content">Your account is currently running with a free membership. As a result, you have not been able to fully utilize our website's services. Please upgrade your account and contact your life partner.</p>
 
-        <p class="content">Best Regards,<br>Choicemarriage Team</p>
+        <p class="content">Best Regards,<br><%= locals.brandSignature %></p>
 
         <div class="update-image-container">
             <img src="<%= locals.membershipimg %>" alt="Membership Image" class="update-image">
         </div>
 
         <p style="text-align: center;">
-            <a href="https://choicemarriage.com/subscription/plan" class="cta-button" style="display: inline-block; padding: 12px 24px; font-size: 18px; font-weight: bold; color: #fff; background-color: #007bff; border: 2px solid #007bff; border-radius: 5px; text-decoration: none; transition: background-color 0.3s ease;">UPGRADE NOW</a>
+            <a href="<%= locals.brandSiteUrl %>/subscription/plan" class="cta-button" style="display: inline-block; padding: 12px 24px; font-size: 18px; font-weight: bold; color: #fff; background-color: #007bff; border: 2px solid #007bff; border-radius: 5px; text-decoration: none; transition: background-color 0.3s ease;">UPGRADE NOW</a>
         </p>
 
         <br>
 
         <div class="social-icons">
-            <a href="<%= locals.fb %>"><img class="imgh" src="https://choicemarriage.com/storage/facebook.png" alt="Facebook"></a>
-            <a href="<%= locals.in %>"><img class="imgh" src="https://choicemarriage.com/storage/instagram.png" alt="Instagram"></a>
-            <a href="<%= locals.ld %>"><img class="imgh" src="https://choicemarriage.com/storage/linkedin.png" alt="LinkedIn"></a>
-            <a href="<%= locals.yt %>"><img class="imgh" src="https://choicemarriage.com/storage/youtube.png" alt="YouTube"></a>
-            <a href="<%= locals.x %>"><img class="imgh" src="https://choicemarriage.com/storage/x.png" alt="Close"></a>
+            <a href="<%= locals.fb %>"><img class="imgh" src="<%= locals.brandStorageUrl %>/facebook.png" alt="Facebook"></a>
+            <a href="<%= locals.in %>"><img class="imgh" src="<%= locals.brandStorageUrl %>/instagram.png" alt="Instagram"></a>
+            <a href="<%= locals.ld %>"><img class="imgh" src="<%= locals.brandStorageUrl %>/linkedin.png" alt="LinkedIn"></a>
+            <a href="<%= locals.yt %>"><img class="imgh" src="<%= locals.brandStorageUrl %>/youtube.png" alt="YouTube"></a>
+            <a href="<%= locals.x %>"><img class="imgh" src="<%= locals.brandStorageUrl %>/x.png" alt="Close"></a>
         </div>
     </div>
 </body>

@@ -30,21 +30,17 @@ export class AuthGuard implements CanActivate {
 
 
         if (admin && admin.token) {
-          const routerLinksPermission = this._auth.getAppUrlPermission['routerLinksPermission']
+          const routerLinksPermission = this._auth.getAppUrlPermission?.['routerLinksPermission']
 
 
-          let str = state.url
-
-          // return true
-          let index = str.indexOf('/', str.indexOf('/') + 1);
-          // Extract the part of the string before the second '/'
-          let result = str.substring(0, index)
-
-
-          var finalUrl = isEmpty(result) ? state.url : result;
+          // Compare the plain path: query strings and fragments are not part of a permission.
+          const path = state.url.split(/[?#]/)[0]
+          const granted = (routerLinksPermission || []).filter((link: any) => !isEmpty(link))
+          // Detail pages ("/user/:id", "/approve/...") are granted by their parent link.
+          const hasPermission = granted.some((link: string) => path === link || path.startsWith(link + '/'))
 
 
-          if (routerLinksPermission.includes(finalUrl) || admin.role=="SUPPER_ADMIN" || state.url=='/page_not_found') {
+          if (hasPermission || admin.role == 'SUPER_ADMIN' || path == '/page_not_found') {
             return true
           }
           // return true

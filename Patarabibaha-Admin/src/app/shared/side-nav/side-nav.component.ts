@@ -1,10 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import * as _ from 'lodash';
-import { isArray } from 'lodash';
-import { AuthService } from 'src/app/auth/auth.service';
 import { LogoService } from 'src/app/services/logo.service';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
-import { AppService } from 'src/app/services/app.service';
+import { MenuPermissionService } from 'src/app/services/menu-permission.service';
 import { CryptographyService } from 'src/app/services/cryptography.service';
 
 @Component({
@@ -28,8 +25,7 @@ export class SideNavComponent implements OnInit {
     public logo: LogoService,
     private ApiParameter: ApiParameterScript,
     private cryptographyservice: CryptographyService,
-    private _auth: AuthService,
-    private app: AppService
+    private menuPermission: MenuPermissionService
   ) { }
 
   ngOnInit(): void {
@@ -45,55 +41,9 @@ export class SideNavComponent implements OnInit {
 
 
   loadSideNav() {
-    if (this._auth.getAppUrlPermission && isArray(this._auth.getAppUrlPermission["permissionFoeNavMenu"])) {
-      this.navConfig = _.filter(this._auth.getAppUrlPermission['permissionFoeNavMenu'], { permissionGranted: true, displayInSideNav: true })
-    } else {
-      if (this.app.authStatus.role != "SUPER_ADMIN") {
-        const apiData = {
-          "projection": ["permission"],
-          "whereConditions":
-            { 'UserId': this.app.authStatus.id }
-        }
-        this.ApiParameter.fetchdata("admin", apiData).subscribe((res: any) => {
-          if (res.success && res['data'].length > 0) {
-            const retrivePermission = JSON.parse(res['data'][0]['permission'])
-            const routerLinks = _.flatMap(retrivePermission, (i: any) => {
-              if (i.submenu && _.isArray(i.submenu)) {
-                return [..._.map(i.submenu, 'routerLink')];
-              } else {
-                return [i.routerLink];
-              }
-
-            });
-            if (isArray(retrivePermission)) {
-              this.navConfig = _.filter(retrivePermission, { permissionGranted: true, displayInSideNav: true })
-              this._auth.setAppUrlPermission({ permissionFoeNavMenu: this.navConfig, routerLinksPermission: routerLinks })
-            } else {
-              this._auth.setAppUrlPermission({ permissionFoeNavMenu: [], routerLinksPermission: routerLinks })
-            }
-
-
-          } else {
-            this.navConfig = []
-          }
-
-
-        })
-      } else {
-        const routerLinks = _.flatMap(this.app.getappconfig['navConfig'], (i: any) => {
-          if (i.submenu && _.isArray(i.submenu)) {
-            return [..._.map(i.submenu, 'routerLink')];
-          } else {
-            return [i.routerLink];
-          }
-        });
-        this._auth.setAppUrlPermission({ permissionFoeNavMenu: this.app.getappconfig['navConfig'], routerLinksPermission: routerLinks })
-      }
-
-    }
-
-
-
+    this.menuPermission.getMenu().subscribe((menu: any[]) => {
+      this.navConfig = menu
+    })
   }
 
   getuserAprrove() {

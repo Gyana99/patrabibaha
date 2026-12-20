@@ -49,7 +49,7 @@ export class MothertongueComponent implements OnInit {
     this.allId = [];
     this.page = 1
     this.mothertongue = new FormGroup({
-      mother_tongue_name: new FormControl(''),
+      mother_tongue_name: new FormControl('', [Validators.required]),
     });
     this.getAllData(0, this.apiFetchRecordLimit);
     this.action = 'Submit';
@@ -79,7 +79,7 @@ export class MothertongueComponent implements OnInit {
           },
         };
 
-        this.ApiParameter.savedata('mother_tongue', updateData).subscribe(
+        this.ApiParameter.saveUnique('mother_tongue', updateData, ['mother_tongue_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -91,7 +91,7 @@ export class MothertongueComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -106,7 +106,7 @@ export class MothertongueComponent implements OnInit {
         };
 
 
-        this.ApiParameter.updatedata('mother_tongue', updateData1).subscribe(
+        this.ApiParameter.updateUnique('mother_tongue', updateData1, ['mother_tongue_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -125,7 +125,7 @@ export class MothertongueComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -221,6 +221,12 @@ export class MothertongueComponent implements OnInit {
     });
   }
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
 
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('mother_tongue', {
@@ -234,6 +240,7 @@ export class MothertongueComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
 

@@ -32,13 +32,13 @@ function typeCast(field, next) {
 
 let pool = null;
 
-function createPool() {
+function createPool(database = config.db.database) {
   const p = mysql.createPool({
     host: config.db.host,
     port: config.db.port,
     user: config.db.user,
     password: config.db.password,
-    database: config.db.database,
+    database,
     charset: config.db.charset.toUpperCase() === 'UTF8MB4' ? 'UTF8MB4_UNICODE_CI' : config.db.charset,
     connectionLimit: config.db.connectionLimit,
     waitForConnections: true,
@@ -99,7 +99,11 @@ function safeParams(params) {
  * `conn.query` has the same signature as the module-level `query` helper.
  */
 async function transaction(fn) {
-  const conn = await getPool().getConnection();
+  return transactionOn(getPool(), fn);
+}
+
+async function transactionOn(p, fn) {
+  const conn = await p.getConnection();
   const scoped = {
     query: async (sql, params = []) => {
       const [rows] = await conn.query(sql, safeParams(params));
@@ -137,4 +141,19 @@ async function close() {
   }
 }
 
-module.exports = { getPool, query, transaction, ping, close, escapeId: mysql.escapeId, escape: mysql.escape };
+/**
+ * A separate handle on another database of the same server, with the same settings and the same
+ * { query, transaction, close } shape as this module (used where one process works on two
+ * databases, e.g. the central sync receiver in tests).
+ */
+function createHandle(database) {
+  const p = createPool(database);
+  return {
+    query: async (sql, params = []) => (await p.query(sql, safeParams(params)))[0],
+    transaction: (fn) => transactionOn(p, fn),
+    close: () => p.end(),
+    escapeId: mysql.escapeId,
+  };
+}
+
+module.exports = { getPool, query, transaction, ping, close, createHandle, escapeId: mysql.escapeId, escape: mysql.escape };

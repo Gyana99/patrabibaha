@@ -4,12 +4,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Title, Meta } from '@angular/platform-browser';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { AuthService } from '../auth.service';
+import { BrandingService } from 'src/app/services/branding.service';
 import { LogoService } from 'src/app/services/logo.service';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from 'src/environments/environment';
-import { ApiParameterScript } from 'src/app/script/api-parameter';
-import { isArray } from 'lodash';
-import * as _ from 'lodash';
+import { MenuPermissionService } from 'src/app/services/menu-permission.service';
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
@@ -34,20 +33,28 @@ export class LoginComponent implements OnInit {
     private _auth: AuthService,
     private _router: Router,
     private alert: ToastrService,
-    private api: ApiParameterScript,
-    public logo: LogoService
+    private menuPermission: MenuPermissionService,
+    public logo: LogoService,
+    private branding: BrandingService
   ) { }
 
   ngOnInit(): void {
     // this.blockUI.start('Please Wait...')
-    this.Title.setTitle('Sign in to : Patarabibaha Admin Panel')
+    this.branding.setPageTitle('Sign in')
     // console.log(this.activeroute.snapshot.queryParamMap.get('redirectUrl'));
-    this.redirectUrl = this.activeroute.snapshot.queryParamMap.get('redirectUrl') || '/'
+    // Only a page of this panel: "//site" or "javascript:" from a crafted link is ignored.
+    const target = this.activeroute.snapshot.queryParamMap.get('redirectUrl') || '/'
+    this.redirectUrl = /^\/(?![\/\\])/.test(target) ? target : '/'
   }
 
   login() {
 
     // console.log(this.loginForm.value);
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      this.alert.error('Please enter your User ID and password')
+      return
+    }
     this.blockUI.start('Please Wait');
     if (this.loginForm.valid) {
 
@@ -60,7 +67,6 @@ export class LoginComponent implements OnInit {
         (res: any) => {
 
           this.blockUI.stop()
-          console.log("res", res);
           // this.loader.stop();
           // console.log(res);
           // // console.log(res);
@@ -71,37 +77,8 @@ export class LoginComponent implements OnInit {
 
             this.alert.success("Login Successfull")
             // this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Login Successfull' })
-            const apiData = {
-              "projection": ["permission"],
-              "whereConditions":
-                { 'UserId': res.id }
-            }
-
-            this.api.fetchdata("admin", apiData).subscribe((res: any) => {
-              if (res.success && res['data'].length > 0) {
-                const retrivePermission = JSON.parse(res['data'][0]['permission'])
-                const routerLinks = _.flatMap(retrivePermission, (i: any) => {
-                  if (i.submenu && _.isArray(i.submenu)) {
-                    return [..._.map(i.submenu, 'routerLink')];
-                  } else {
-                    return [i.routerLink];
-                  }
-
-                });
-                if (isArray(retrivePermission)) {
-                  const navConfig = _.filter(retrivePermission, { permissionGranted: true, displayInSideNav: true })
-                  this._auth.setAppUrlPermission({ permissionFoeNavMenu: navConfig, routerLinksPermission: routerLinks })
-                } else {
-                  this._auth.setAppUrlPermission({ permissionFoeNavMenu: [], routerLinksPermission: routerLinks })
-                }
-              }else{
-
-                this._auth.setAppUrlPermission({ permissionFoeNavMenu: [], routerLinksPermission: [] })
-              }
-              var expiration_date = new Date(new Date().getTime() + 86400 * 1000).toString();
-              console.log(this.redirectUrl);
+            this.menuPermission.getMenu(true).subscribe(() => {
               location.href = this.redirectUrl
-
             })
             // this._router.navigateByUrl(this.redirectUrl)
           } else {
@@ -114,7 +91,6 @@ export class LoginComponent implements OnInit {
 
 
           this.blockUI.stop()
-          console.log("err", err);
           if (err.status === 0) {
             this.alert.error('Cannot reach the server. Please try again.')
           } else if (err.status === 401) {

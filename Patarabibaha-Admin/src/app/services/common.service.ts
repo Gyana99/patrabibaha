@@ -74,6 +74,14 @@ export class CommonService {
   public bannerAdv(apiData:any){
     return this.http.post(this.appservices.getApipath() + 'bannerAdv', apiData, { headers: this.headers });
   }
+  /** Edit an advertisement: { id, ...changed fields, image?: dataUri (replaces the banner) } */
+  public bannerAdvUpdate(apiData:any){
+    return this.http.post(this.appservices.getApipath() + 'bannerAdvUpdate', apiData, { headers: this.headers });
+  }
+  /** Delete advertisements and their image files: { whereConditions: [ids] } */
+  public bannerAdvDelete(apiData:any){
+    return this.http.post(this.appservices.getApipath() + 'bannerAdvDelete', apiData, { headers: this.headers });
+  }
 
   public barCode(apiData:any){
     return this.http.post(this.appservices.getApipath() + 'barCode', apiData, { headers: this.headers });
@@ -151,7 +159,6 @@ export class CommonService {
           }
         }),
         catchError((error: HttpErrorResponse) => {
-          console.error('Upload failed:', error);
           return throwError(error);
         })
       );

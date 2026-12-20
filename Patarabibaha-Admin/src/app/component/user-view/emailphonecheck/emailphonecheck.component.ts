@@ -1,12 +1,15 @@
-import { Component, OnInit, Inject } from '@angular/core';
-import { MatDialogRef } from '@angular/material/dialog';
-import { MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { Router } from '@angular/router';
+import { Component, Inject, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
-import { CommonService } from 'src/app/services/common.service';
-import Swal from 'sweetalert2';
-import { FormBuilder, FormGroup } from '@angular/forms';
+import { AdminAlertService } from 'src/app/services/admin-alert.service';
+import { ApiService } from 'src/app/services/api.service';
 
+/**
+ * "Update Phone / Email" on the member profile page. The server checks the format and that no
+ * other member uses the value, then changes the login and the profile together.
+ * Closes with `true` when something changed, so the profile page reloads.
+ */
 @Component({
   selector: 'app-emailphonecheck',
   templateUrl: './emailphonecheck.component.html',
@@ -14,167 +17,75 @@ import { FormBuilder, FormGroup } from '@angular/forms';
 })
 export class EmailphonecheckComponent implements OnInit {
   form: FormGroup;
-  countrycode: any;
+  countrycode: any[] = [];
+  changed = false;
+  current: { phone: string; email: string; c_code: string };
+
   constructor(
     public dialogRef: MatDialogRef<EmailphonecheckComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private ApiParameterScript: ApiParameterScript,
-    private Router: Router,
-    private CommonService: CommonService,
+    private api: ApiService,
+    private alert: AdminAlertService,
     private fb: FormBuilder
   ) {
+    this.current = { phone: data?.phone || '', email: data?.email || '', c_code: data?.c_code || '91' };
     this.form = this.fb.group({
       phone: [false],
-      phoneNumber: [''],
+      phoneNumber: ['', [Validators.required, Validators.pattern(/^[0-9]{6,15}$/)]],
       email: [false],
-      emailText: [''],
-      countryCode: ['91'],
+      emailText: ['', [Validators.required, Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/)]],
+      countryCode: [String(data?.c_code || '91')],
     });
   }
 
   ngOnInit(): void {
-    this.ApiParameterScript.fetchdata('country', {
-      projection: ['*'],
-      whereConditions: {},
-    },0,250).subscribe((res: any) => {
+    this.ApiParameterScript.fetchdata('country', { projection: ['*'], whereConditions: {} }, 0, 250).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
-        
-        this.countrycode = res['data'];
+        this.countrycode = [...res['data']].sort((a: any, b: any) => String(a.name).localeCompare(String(b.name)));
       }
     });
   }
+
   close() {
-    this.dialogRef.close();
+    this.dialogRef.close(this.changed);
   }
+
   phoneNo() {
-    if (
-      this.form.get('phoneNumber')?.value == '' ||
-      this.form.get('phoneNumber')?.value == undefined
-    ) {
-      Swal.fire('Enter Phone No');
-    } else if (this.form.get('phoneNumber')?.value === this.data.phone) {
-      Swal.fire('Present in database');
-    } else {
-      this.ApiParameterScript.fetchdata('auth_user', {
-        projection: ['*'],
-        whereConditions: { auth_phone_no: this.form.get('phoneNumber')?.value },
-      }).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          Swal.fire(
-            this.form.get('phoneNumber')?.value +
-              ' This Phone no is present in database'
-          );
-        } else {
-          //auth_user
-          let updateData = {
-            data: {
-              auth_phone_no: this.form.get('phoneNumber')?.value,
-            },
-            whereConditions: {
-              auth_ID: this.data.id,
-            },
-          };
-          this.ApiParameterScript.updatedata('auth_user', updateData).subscribe(
-            (res: any) => {
-              if (res.success) {
-                //user_info
-                let updateData1 = {
-                  data: {
-                    user_phone_no: this.form.get('phoneNumber')?.value,
-                    country_code: this.form.get('countryCode')?.value
-                  },
-                  whereConditions: {
-                    user_id: this.data.id,
-                  },
-                };
-                this.ApiParameterScript.updatedata(
-                  'user_info',
-                  updateData1
-                ).subscribe((res: any) => {
-                  if (res.success) {
-                    Swal.fire('', res.message, 'success').then(() => {
-                      this.ngOnInit();
-                    });
-                  }
-                });
-              }
-            }
-          );
-        }
-      });
-    }
+    const ctl = this.form.get('phoneNumber')!;
+    ctl.markAsTouched();
+    if (ctl.invalid) return;
+    const value = String(ctl.value).trim();
+    const code = String(this.form.get('countryCode')?.value || '').replace(/^\+/, '');
+    this.save('phone', value, code, `Change the phone number of ${this.data.id} from +${this.current.c_code} ${this.current.phone || '—'} to +${code} ${value}?`);
   }
+
   emailId() {
-    if (
-      this.form.get('emailText')?.value == '' ||
-      this.form.get('emailText')?.value == undefined
-    ) {
-      Swal.fire('Enter Email id');
-    } else if (this.form.get('emailText')?.value == this.data.email) {
-      Swal.fire('Present in database');
+    const ctl = this.form.get('emailText')!;
+    ctl.markAsTouched();
+    if (ctl.invalid) return;
+    const value = String(ctl.value).trim();
+    this.save('email', value, '', `Change the email address of ${this.data.id} from ${this.current.email || '—'} to ${value}?`);
+  }
+
+  private async save(kind: 'email' | 'phone', value: string, code: string, question: string) {
+    const res = await this.alert.confirmAction({
+      title: kind === 'email' ? 'Change email address?' : 'Change phone number?',
+      text: question + ' The member signs in with the new value.',
+      confirmText: 'Yes, change it',
+      action: () => this.api.updateMemberContact(this.data.id, kind, value, code),
+      successTitle: 'Updated',
+    });
+    if (!res) return;
+    this.changed = true;
+    if (kind === 'email') {
+      this.current.email = value;
+      this.form.patchValue({ emailText: '', email: false });
     } else {
-      this.ApiParameterScript.fetchdata('auth_user', {
-        projection: ['*'],
-        whereConditions: { auth_email: this.form.get('emailText')?.value },
-      }).subscribe((res: any) => {
-        if (res.success && res['data'].length > 0) {
-          Swal.fire(
-            this.form.get('emailText')?.value +
-              ' This Email id is present in database'
-          );
-        } else {
-          //auth_user
-          let updateData = {
-            data: {
-              auth_email: this.form.get('emailText')?.value,
-            },
-            whereConditions: {
-              auth_ID: this.data.id,
-            },
-          };
-          this.ApiParameterScript.updatedata('auth_user', updateData).subscribe(
-            (res: any) => {
-              if (res.success) {
-                //user_info
-                let updateData1 = {
-                  data: {
-                    user_email: this.form.get('emailText')?.value,
-                  },
-                  whereConditions: {
-                    user_id: this.data.id,
-                  },
-                };
-                this.ApiParameterScript.updatedata(
-                  'user_info',
-                  updateData1
-                ).subscribe((res: any) => {
-                  if (res.success) {
-                    //user_plan_deatils
-                    let updateData2 = {
-                      data: {
-                        user_email: this.form.get('emailText')?.value,
-                      },
-                      whereConditions: {
-                        user_email: this.data.email,
-                      },
-                    };
-                    this.ApiParameterScript.updatedata(
-                      'user_plan_deatils',
-                      updateData2
-                    ).subscribe((res: any) => {
-                      if (res.success) {
-                        Swal.fire('', res.message, 'success').then(() => {
-                          this.ngOnInit();
-                        });
-                      }
-                    });
-                  }
-                });
-              }
-            }
-          );
-        }
-      });
+      this.current.phone = value;
+      this.current.c_code = code;
+      this.form.patchValue({ phoneNumber: '', phone: false });
     }
+    this.form.markAsUntouched();
   }
 }

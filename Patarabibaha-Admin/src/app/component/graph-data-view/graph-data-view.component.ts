@@ -32,38 +32,6 @@ export class GraphDataViewComponent implements OnInit {
   ngOnInit(): void {
     this.findFemalecount();
     this.findMalecount();
-    let query =
-      "SELECT DATE_FORMAT(STR_TO_DATE(user_creation_date_time, '%Y-%m-%d %H:%i:%s'), '%b') AS month, YEAR(STR_TO_DATE(user_creation_date_time, '%Y-%m-%d %H:%i:%s')) AS year, COUNT(*) AS user_count FROM user_info  GROUP BY YEAR(STR_TO_DATE(user_creation_date_time, '%Y-%m-%d %H:%i:%s')), MONTH(STR_TO_DATE(user_creation_date_time, '%Y-%m-%d %H:%i:%s')) ORDER BY YEAR(STR_TO_DATE(user_creation_date_time, '%Y-%m-%d %H:%i:%s')), MONTH(STR_TO_DATE(user_creation_date_time, '%Y-%m-%d %H:%i:%s'));";
-
-    
-
-    this.apiparameter.fetchDataFormQuery(query).subscribe((res: any) => {
-      
-
-      if (res.success) {
-        this.userCount = _.sumBy(res['data'], 'user_count');
-        // this.customerCoute = res['data'][0].count
-        this.createCoustomerChart(res['data'], moment().year());
-      } else {
-        
-      }
-    });
-    let query_customer =
-      "SELECT DATE_FORMAT(STR_TO_DATE(admin_created, '%M %e, %Y %l:%i %p'), '%b') AS month, YEAR(STR_TO_DATE(admin_created, '%M %e, %Y %l:%i %p')) AS year, COUNT(*) AS admin_count FROM admin WHERE 	admin_id!='' GROUP BY YEAR(STR_TO_DATE(admin_created, '%M %e, %Y %l:%i %p')), MONTH(STR_TO_DATE(admin_created, '%M %e, %Y %l:%i %p')) ORDER BY YEAR(STR_TO_DATE(admin_created, '%M %e, %Y %l:%i %p')), MONTH(STR_TO_DATE(admin_created, '%M %e, %Y %l:%i %p'));";
-    this.apiparameter
-      .fetchDataFormQuery(query_customer)
-      .subscribe((res: any) => {
-        
-
-        if (res.success) {
-          this.customerCoute = _.sumBy(res['data'], 'admin_count');
-          // this.customerCoute = res['data'][0].count
-          this.createAdminCoustomerChart(res['data'], moment().year());
-        } else {
-          
-        }
-      });
-
     // let agricultureCaseQuery = "SELECT case_status, COUNT(*) AS count FROM agriculture_case WHERE case_status IN ('accepted','pending', 'completed') GROUP BY case_status;"
     let agricultureCaseQuery =
       'SELECT user_membership_plan_type,COUNT(*) AS count FROM user_info   GROUP BY user_membership_plan_type;';
@@ -75,12 +43,9 @@ export class GraphDataViewComponent implements OnInit {
         if (res.success) {
           this.totalcaseCount = _.sumBy(res['data'], 'count');
 
-          this.freeMemberCount = _.filter(res['data'], {
-            user_membership_plan_type: 'Free',
-          })[0].count;
-          this.paidMemberCount = _.filter(res['data'], (i) => {
-            return i.user_membership_plan_type != 'Free';
-          })[0].count;
+          const isFree = (i: any) => i.user_membership_plan_type == 'Free';
+          this.freeMemberCount = _.sumBy(_.filter(res['data'], isFree), 'count');
+          this.paidMemberCount = _.sumBy(_.reject(res['data'], isFree), 'count');
           // this.acceptedCaseCounte = _.filter(res['data'], { 'case_status': "accepted" })[0].count
           this.createPaiChartForAgricultureCase(res['data']);
         } else {

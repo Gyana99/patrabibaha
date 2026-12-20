@@ -40,7 +40,7 @@ export class CouponComponent implements OnInit {
   uppercase(event: any) {
     // alert(event.target.value.toUpperCase());
     // let value = event.target.value;
-    this.couponcode.value.coupon = event.target.value.toUpperCase()
+    this.couponcode.controls['coupon'].setValue(event.target.value.toUpperCase())
   }
 
   submit() {
@@ -59,6 +59,11 @@ export class CouponComponent implements OnInit {
         Swal.fire({
           icon: 'error',
           text: "Amount can't Blank"
+        });
+      } else if (!(Number(this.couponcode.value.amount) > 0)) {
+        Swal.fire({
+          icon: 'error',
+          text: 'Amount should be a number greater than 0'
         });
       } else if (this.couponcode.value.type == '1') {
         if (Number(this.couponcode.value.amount) < 1 || Number(this.couponcode.value.amount) > 100) {
@@ -88,6 +93,11 @@ export class CouponComponent implements OnInit {
           icon: 'error',
           text: "Amount can't Blank"
         });
+      } else if (!(Number(this.couponcode.value.amount) > 0)) {
+        Swal.fire({
+          icon: 'error',
+          text: 'Amount should be a number greater than 0'
+        });
       } else if (this.couponcode.value.type == '1') {
         if (Number(this.couponcode.value.amount) < 1 || Number(this.couponcode.value.amount) > 100) {
           Swal.fire({
@@ -102,8 +112,21 @@ export class CouponComponent implements OnInit {
       }
     }
   }
+  /** The table keeps amounts and percentages in separate columns. */
+  private couponRow() {
+    const { coupon, type, amount, created_At } = this.couponcode.value;
+    const isPercentage = type == '1';
+    return {
+      coupon,
+      amount: isPercentage ? 0 : Number(amount),
+      persentage: isPercentage ? Number(amount) : 0,
+      amount_type: isPercentage ? 0 : 1,
+      presentage_type: isPercentage ? 1 : 0,
+      created_At,
+    };
+  }
   savedata() {
-    this.ApiParameter.savedata('coupon_code', { "data": this.couponcode.value }).subscribe((res: any) => {
+    this.ApiParameter.saveUnique('coupon_code', { "data": this.couponRow() }, ['coupon']).subscribe((res: any) => {
       if (res.success) {
         Swal.fire({
           icon: 'success',
@@ -113,7 +136,7 @@ export class CouponComponent implements OnInit {
         });
       } else {
         Swal.fire({
-          icon: 'success',
+          icon: 'warning',
           text: res.message
         });
       }
@@ -121,10 +144,10 @@ export class CouponComponent implements OnInit {
   }
   updatedata(){
  let  alldatawithid = {
-    "data": this.couponcode.value ,
+    "data": this.couponRow(),
     "whereConditions":{id:this.id}
   }
-    this.ApiParameter.updatedata('coupon_code', alldatawithid).subscribe((res: any) => {
+    this.ApiParameter.updateUnique('coupon_code', alldatawithid, ['coupon']).subscribe((res: any) => {
       if (res.success) {
         Swal.fire({
           icon: 'success',
@@ -134,16 +157,22 @@ export class CouponComponent implements OnInit {
         });
       } else {
         Swal.fire({
-          icon: 'success',
+          icon: 'warning',
           text: res.message
         });
       }
     });
   }
+  private withType(row: any) {
+    const isPercentage = row.presentage_type == 1;
+    return { ...row, type: isPercentage ? '1' : '0', amount: isPercentage ? row.persentage : row.amount };
+  }
   getAllData() {
     this.ApiParameter.fetchdata('coupon_code', { "projection": ["*"] }).subscribe((res: any) => {
       if (res.success) {
-        this.tabledata = res['data'];
+        this.tabledata = res['data'].map((row: any) => this.withType(row));
+      } else {
+        this.tabledata = [];
       }
     })
 
@@ -154,12 +183,18 @@ export class CouponComponent implements OnInit {
     this.Buttan = 'Update';
     this.ApiParameter.fetchdata('coupon_code', { "projection": ["*"], "whereConditions": { id: data } }).subscribe((res: any) => {
       if (res.success) {
-        this.couponcode.patchValue(res['data'][0]);
+        this.couponcode.patchValue(this.withType(res['data'][0]));
       }
     })
   }
 
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     
     this.blockUI.start('Deleting...')
     this.ApiParameter.deletedata('coupon_code', { "whereConditions": { id: data } }).subscribe((res: any) => {
@@ -171,6 +206,7 @@ export class CouponComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error')
       }
+    });
     });
   }
 

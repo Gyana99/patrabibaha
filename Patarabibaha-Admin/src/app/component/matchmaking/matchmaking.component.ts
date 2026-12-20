@@ -52,19 +52,16 @@ export class MatchmakingComponent implements OnInit {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-         WHERE
-         a.user_all_table_complited = 1
-         AND
-         a.user_id = '${search_text}'
-         OR b.auth_ID = '${search_text}'
-         OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}'
-         OR a.user_gender = '${search_text}'
-         OR a.user_full_name LIKE '%${search_text}%'
-         OR b.auth_phone_no LIKE '%${search_text}%'
-         OR a.user_email LIKE '%${search_text}%'
-         ORDER BY a.user_creation_date_time DESC
-       `;
+      WHERE (a.user_id = '${search_text}'
+        OR b.auth_ID = '${search_text}'
+        OR a.user_fname = '${search_text}'
+        OR a.user_lname = '${search_text}'
+        OR a.user_gender = '${search_text}'
+        OR a.user_full_name LIKE '%${search_text}%'
+        OR b.auth_phone_no LIKE '%${search_text}%'
+        OR a.user_email LIKE '%${search_text}%')
+      AND a.user_all_table_complited = 1
+      ORDER BY a.user_creation_date_time DESC`;
     }
 
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {

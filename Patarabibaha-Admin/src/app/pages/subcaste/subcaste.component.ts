@@ -52,8 +52,8 @@ export class SubcasteComponent implements OnInit {
     this.allId = [];
     this.subcastgroup = new FormGroup({
       id: new FormControl(''),
-      sub_cast_name: new FormControl(''),
-      cast_name: new FormControl('0'),
+      sub_cast_name: new FormControl('', [Validators.required]),
+      cast_name: new FormControl('0', [Validators.required]),
     });
     this.getcast();
     this.getsubcast(0, this.apiFetchRecordLimit);
@@ -145,7 +145,7 @@ export class SubcasteComponent implements OnInit {
           },
         };
 
-        this.ApiParameter.savedata('sub_cast', updateData).subscribe(
+        this.ApiParameter.saveUnique('sub_cast', updateData, ['sub_cast_name', 'cast_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -157,7 +157,7 @@ export class SubcasteComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -184,7 +184,7 @@ export class SubcasteComponent implements OnInit {
           whereConditions: { id: this.subcastgroup.value.id },
         };
 
-        this.ApiParameter.updatedata('sub_cast', updateData).subscribe(
+        this.ApiParameter.updateUnique('sub_cast', updateData, ['sub_cast_name', 'cast_name']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -202,7 +202,7 @@ export class SubcasteComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -233,6 +233,12 @@ export class SubcasteComponent implements OnInit {
   }
 
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('sub_cast', {
       whereConditions: { id: data },
@@ -245,6 +251,7 @@ export class SubcasteComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
   publish(id: any, status: any) {

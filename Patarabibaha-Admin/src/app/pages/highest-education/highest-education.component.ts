@@ -71,7 +71,7 @@ export class HighestEducationComponent implements OnInit {
             highest_education_date_time: moment().toISOString(),
           },
         };
-        this.ApiParameter.savedata('highest_education', updateData).subscribe(
+        this.ApiParameter.saveUnique('highest_education', updateData, ['highest_education_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -83,7 +83,7 @@ export class HighestEducationComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -104,7 +104,7 @@ export class HighestEducationComponent implements OnInit {
           },
           whereConditions: { id: this.highesteducation.value.id },
         };
-        this.ApiParameter.updatedata('highest_education', updateData).subscribe(
+        this.ApiParameter.updateUnique('highest_education', updateData, ['highest_education_name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -125,7 +125,7 @@ export class HighestEducationComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -215,6 +215,12 @@ export class HighestEducationComponent implements OnInit {
     });
   }
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('highest_education', {
       whereConditions: { id: data },
@@ -227,6 +233,7 @@ export class HighestEducationComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
   publish(id: any, status: any) {

@@ -29,7 +29,7 @@
                 </thead>
                 <tbody class="table-body table-striped">
                     <ng-container
-                        *ngFor="let data of finaldata | fillter:['user_fname','user_id','user_email','auth_phone_no']:filterText ; index as i">
+                        *ngFor="let data of finaldata | fillter:['user_id','user_email','membership_plan_name']:filterText ; index as i">
                         <tr>
                             <td>{{i+1}}</td>
                             <td>{{data.plan_stating_date | date }}</td>

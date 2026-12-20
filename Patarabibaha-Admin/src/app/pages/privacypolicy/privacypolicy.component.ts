@@ -51,7 +51,7 @@ export class PrivacypolicyComponent implements OnInit {
           });
         } else {
           Swal.fire({
-            icon: 'success',
+            icon: 'warning',
             text: res.message
           });
         }

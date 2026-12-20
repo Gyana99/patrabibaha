@@ -6,12 +6,18 @@ const logger = require('./utils/logger');
 const db = require('./config/database');
 const { createApp } = require('./app');
 const jobs = require('./jobs/scheduler');
+const notifications = require('./services/emailNotificationService');
+const memberSync = require('./services/memberSyncService');
+const centralSync = require('./services/centralSync/worker');
+const { reportMissingSchema } = require('./config/schemaCheck');
 
 async function start() {
   config.assertConfig();
   try {
     await db.ping();
     logger.info(`Connected to MySQL database "${config.db.database}" on ${config.db.host}:${config.db.port}`);
+    await reportMissingSchema();
+    await require('./services/brandingService').load(); // warm the branding cache for e-mails / PDFs
   } catch (err) {
     logger.error(`Database connection failed: ${err.code || err.message}. The API will start and retry on each request.`);
   }
@@ -22,11 +28,17 @@ async function start() {
   });
   server.keepAliveTimeout = 65000;
   jobs.start();
+  notifications.start();
+  memberSync.start();
+  centralSync.start();
 
   const shutdown = (signal) => {
     logger.info(`${signal} received, shutting down`);
     jobs.stop();
     server.close(async () => {
+      await notifications.stop().catch(() => {});
+      await memberSync.stop().catch(() => {});
+      await centralSync.stop().catch(() => {});
       await db.close().catch(() => {});
       process.exit(0);
     });

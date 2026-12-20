@@ -198,6 +198,11 @@ export class RoleManagementComponent implements OnInit {
   }
 
   public save() {
+    const userId = String(this.userFormData.value.UserId || '').trim().toLowerCase();
+    if (this.userData.some((u: any) => String(u.UserId).toLowerCase() === userId)) {
+      Swal.fire('Sorry!', 'This User ID already exists', 'error');
+      return;
+    }
     this.blockUI.start('Creating User');
     
     // this.auth.createUserRole(this.userFormData.value).subscribe((res: any) => {
@@ -211,9 +216,8 @@ export class RoleManagementComponent implements OnInit {
     //   }
     // })
 
-    var apiData: any = { data: this.userFormData.value };
+    var apiData: any = { data: { ...this.userFormData.value, creater_name: this.appservices.authStatus.name } };
 
-    apiData['creater_name'] = this.appservices.authStatus.name;
     // apiData['isJsonData']=
 
     this.apiParameter.savedata('admin', apiData).subscribe((res: any) => {
@@ -235,11 +239,16 @@ export class RoleManagementComponent implements OnInit {
           this.ngOnInit();
         });
       } else {
-        Swal.fire('Somethings Went Wroung', 'Please Contact Devloper', 'error');
+        Swal.fire('Sorry!', res.message, 'error');
       }
     });
   }
   public update() {
+    const account = this.userFormData.value;
+    if (!account.UserId || !account.name || !account.email_id || !account.role || !String(account.Password || '').trim()) {
+      Swal.fire('Sorry!', 'User ID, name, email, role and password are required', 'error');
+      return;
+    }
     // var updatedta:any=delete this.userFormData.value.Password
     
 
@@ -353,7 +362,7 @@ export class RoleManagementComponent implements OnInit {
               if (res.success) {
                 Swal.fire({
                   icon: 'success',
-                  text: 'publish',
+                  text: 'Unpublished',
                 }).then(() => {
                   this.ngOnInit();
                 });

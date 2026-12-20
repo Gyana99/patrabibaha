@@ -46,6 +46,7 @@ export class ViewsubfeedbackComponent implements OnInit {
        id:this.data?.id
       }
       this.CommonService.feedbackAdminEntry(param).subscribe((res:any)=>{
+        Swal.fire({ icon: res?.success ? 'success' : 'warning', text: res?.success ? 'Reply saved' : 'Reply not saved' });
         this.ngOnInit();
       })
     }

@@ -7,6 +7,7 @@
           details?.plan_ending_date | date:'medium' ||"NA" }}</button>
       </ng-container>
     </ng-container>
+    <div class="table-responsive">
     <table class="table">
       <thead>
         <tr>
@@ -37,8 +38,10 @@
         </tr>
       </tbody>
     </table>
+    </div>
   </div>
   <h2>Plan History</h2>
+  <div class="table-responsive">
   <table id="planHistory">
     <thead>
       <tr>
@@ -65,6 +68,7 @@
       <!-- Add more history rows as needed -->
     </tbody>
   </table>
+  </div>
   <h2 class="mt-4">Plan Left</h2>
   <div class="mt-4">
 

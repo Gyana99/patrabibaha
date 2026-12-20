@@ -4,7 +4,7 @@
  * Production build: there is nothing to compile, so "build" means
  *   1. regenerate docs/openapi.json from the routes,
  *   2. check every source file parses,
- *   3. copy only what the server needs into dist/patrabibaha-api/,
+ *   3. copy only what the server needs (code + database/migrations) into dist/patrabibaha-api/,
  *   4. pack it as dist/patrabibaha-api-<version>-<timestamp>.zip (Windows) or .tar.gz,
  *      ready to upload (cPanel File Manager → Extract, then "Run NPM Install").
  * Never included: .env, node_modules, logs, uploads, backups, tests.
@@ -20,7 +20,9 @@ const pkg = require('../package.json');
 const dist = path.join(root, 'dist');
 const out = path.join(dist, 'patrabibaha-api');
 
-const INCLUDE = ['src', 'scripts/backup-database.js', 'scripts/generate-openapi.js', 'docs/openapi.json', 'docs/DEPLOYMENT_GUIDE.md',
+// database/migrations ships with the code: a release whose SQL is left behind answers 500 on every
+// endpoint that needs the new schema (src/config/schemaCheck.js logs which one at startup).
+const INCLUDE = ['src', 'database/migrations', 'scripts/backup-database.js', 'scripts/generate-openapi.js', 'docs/openapi.json', 'docs/DEPLOYMENT_GUIDE.md',
   'package.json', 'package-lock.json', '.env.example', 'README.md'];
 const SKIP = /(^|[\\/])(\.env|node_modules|logs|uploads|backups)([\\/]|$)/;
 

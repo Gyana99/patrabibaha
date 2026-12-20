@@ -17,6 +17,12 @@ const { send } = require('../utils/response');
 const { need, opt } = require('../helpers/input');
 const { isAdmin } = require('../middleware/jwtAuth');
 
+const NOT_AN_IMAGE = 'Please upload a valid image file (JPG, PNG, GIF or WEBP).';
+const NOT_SAVED = 'The file could not be saved. Please try again.';
+
+const { columnsExist } = require('../helpers/optionalColumns');
+const { ownsProfile } = require('../helpers/memberIdentity');
+
 const str = (v) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 
 /** Undefined $user_arr after a failed insert in PHP -> HTTP 500. */
@@ -36,6 +42,8 @@ function documentUpload(folder, table) {
     if (!parsed || !storage.isSafeNamePart(str(id))) {
       return send(res, { success: false, message: 'File could not be saved.' }, 500);
     }
+    // members upload their own documents only (admins upload for any member)
+    if (!(await ownsProfile(req, str(id)))) return send(res, { success: false, message: 'Unauthorized Access' }, 403);
     const fileName = `${str(id)}${php.uniqid()}.${parsed.ext}`;
     if (!(await storage.writeFile(folder, fileName, parsed.buffer))) {
       return send(res, { success: false, message: 'File could not be saved.' }, 500);
@@ -43,7 +51,12 @@ function documentUpload(folder, table) {
     const existing = await db.query(`SELECT * FROM ${table} WHERE user_ID = ? LIMIT 1`, [id]);
     if (existing.length) {
       await storage.removeFile(folder, existing[0].ID_image);
-      await db.query(`UPDATE ${table} SET ID_image = ?, status = 0 WHERE user_ID = ?`, [fileName, id]);
+      // a new file waits for review again (an earlier rejection and its reason no longer apply)
+      const reviewed = await columnsExist(table, ['review_status', 'review_note', 'reviewed_by', 'reviewed_at', 'created_At']);
+      await db.query(
+        `UPDATE ${table} SET ID_image = ?, status = 0${reviewed ? ', review_status = NULL, review_note = NULL, reviewed_by = NULL, reviewed_at = NULL, created_At = NOW()' : ''} WHERE user_ID = ?`,
+        [fileName, id]
+      );
     } else {
       await db.query(`INSERT INTO ${table} (user_ID, ID_image) VALUES (?, ?)`, [id, fileName]);
     }
@@ -63,10 +76,10 @@ function siteImageUpload(folder, row) {
     const input = req.input;
     const dataUri = need(input, 'image');
     const parsed = storage.parseDataUri(dataUri);
-    if (!parsed) return send(res, { success: false, message: 'Error' });
+    if (!parsed) return send(res, { success: false, message: NOT_AN_IMAGE });
     const fileName = `${php.uniqid()}.${parsed.ext}`;
     const [table, columns] = row(input, fileName);
-    if (!(await storage.writeFile(folder, fileName, parsed.buffer))) return send(res, { success: false, message: 'Error' });
+    if (!(await storage.writeFile(folder, fileName, parsed.buffer))) return send(res, { success: false, message: NOT_SAVED });
     const cols = Object.keys(columns);
     const r = await db.query(
       `INSERT INTO ${table} (${cols.map((c) => db.escapeId(c)).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
@@ -87,31 +100,16 @@ const barCode = siteImageUpload('barcode', (input, file) => [
   'barcode',
   { image: file, created_At: need(input, 'date'), name: need(input, 'name'), phoneno: need(input, 'phoneno'), upi: need(input, 'upi') },
 ]);
-const bannerAdv = siteImageUpload('Advertisement/banner', (input, file) => {
-  const city = opt(input, 'city', null);
-  return [
-    'advertisement',
-    {
-      image: file,
-      created_At: need(input, 'date'),
-      type: need(input, 'type'),
-      country: opt(input, 'country', null),
-      state: opt(input, 'state', null),
-      city: JSON.stringify(city),
-      global: opt(input, 'global', 0),
-      expirydate: need(input, 'expirydate'),
-    },
-  ];
-});
+// /bannerAdv (advertisement banners) lives in advertisementController.js.
 
 /** /eventImageUplode — public in Lumen; now admin-only (used by the admin custom-mail screen). */
 async function eventImageUplode(req, res) {
   if (!isAdmin(req)) return send(res, { error: 'Token not provided' }, 401);
   const parsed = storage.parseDataUri(need(req.input, 'data'));
-  if (!parsed) return send(res, { success: false, message: 'Error', 'File name': '' });
+  if (!parsed) return send(res, { success: false, message: NOT_AN_IMAGE, 'File name': '' });
   const fileName = `${php.uniqid()}.${parsed.ext}`;
   if (!(await storage.writeFile('event_img', fileName, parsed.buffer))) {
-    return send(res, { success: false, message: 'Error', 'File name': '' });
+    return send(res, { success: false, message: NOT_SAVED, 'File name': '' });
   }
   return send(res, { success: true, message: 'File Uploaded Successfully', Filename: fileName });
 }
@@ -142,7 +140,6 @@ module.exports = {
   bannerUplode,
   waterMark,
   barCode,
-  bannerAdv,
   eventImageUplode,
   getCityNameFromLongitudeAndLatitude,
 };

@@ -17,8 +17,15 @@
           </div> -->
     <div class="card p-3">
 
+      <div class="pp-state" *ngIf="loading" role="status">
+        <i class="fa-solid fa-spinner fa-spin"></i> Loading the saved partner preference…
+      </div>
+      <div class="pp-state is-error" *ngIf="!loading && loadError" role="alert">
+        <i class="fa-solid fa-triangle-exclamation"></i> {{ loadError }}
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" (click)="load()">Try again</button>
+      </div>
       <ng-container *ngIf="!showOnlyRegistrationPage">
-        <form [formGroup]="partnerPreferenceForm">
+        <form [formGroup]="partnerPreferenceForm" [hidden]="loading">
           <div class="row mb-3">
             <div class="form-group col-md-6">
               <label class="mb-1">Marital Status</label>
@@ -196,7 +203,7 @@
             <div class="form-group col-md-6">
               <!-- (onChange)="onMaxIncomeChange($event)" -->
               <label class="mb-1">Max Annual Income</label>
-              <p-dropdown [options]="anualIncomeOptions" optionLabel="value" [filter]="true" filterBy="value"
+              <p-dropdown [options]="anualIncomeOptions" optionLabel="name" [filter]="true" filterBy="name"
                 [showClear]="true" placeholder="Max Annual Income" [style]="{ width: '100%' }"
                 formControlName="user_max_anual_income" optionValue="value" >
                 <ng-template pTemplate="selectedItem">
@@ -535,10 +542,12 @@
       <ng-container *ngIf="!showOnlyRegistrationPage">
         <div class="row">
           <div class="col-sm-12">
-            <button
-            (click)="userupartnerpreferenceForm_submit()" class="btn btn-outline-primary btn-lg">
-              Update
+            <button type="button" (click)="userupartnerpreferenceForm_submit()" class="btn btn-outline-primary btn-lg"
+              [disabled]="saving || loading">
+              <i class="fa-solid me-1" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+              {{ saving ? 'Saving…' : 'Update' }}
             </button>
+            <span class="ms-2 text-warning small" *ngIf="partnerPreferenceForm.dirty && !saving">Unsaved changes</span>
           </div>
         </div>
         <!-- <div class="row mt-2">

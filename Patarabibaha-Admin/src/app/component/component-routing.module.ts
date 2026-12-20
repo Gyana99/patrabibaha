@@ -22,6 +22,8 @@ import { IgnoredeatilsComponent } from './ignoredeatils/ignoredeatils.component'
 import { ExpirememberComponent } from './expiremember/expiremember.component';
 import { SalesreportComponent } from './salesreport/salesreport.component';
 import { WatermarkComponent } from './watermark/watermark.component';
+import { WebsiteBrandingComponent } from './website-branding/website-branding.component';
+import { UnsavedChangesGuard } from './website-branding/unsaved-changes.guard';
 import { CreateUserComponent } from './create-user/create-user.component';
 import { DesignationComponent } from './designation/designation.component';
 import { UserfilterComponent } from './userfilter/userfilter.component';
@@ -29,7 +31,6 @@ import { PhonevalidationComponent } from './phonevalidation/phonevalidation.comp
 import { EmailvalidationComponent } from './emailvalidation/emailvalidation.component';
 import { MarriagestatusComponent } from './marriagestatus/marriagestatus.component';
 import { MarriagecombinationComponent } from './marriagecombination/marriagecombination.component';
-import { ViewchatingpageComponent } from './viewchatingpage/viewchatingpage.component';
 import { PlanDeatilsComponent } from './plan-deatils/plan-deatils.component';
 import { AdminComponent } from '../layout/admin/admin.component';
 import { HoroscopeComponent } from './horoscope/horoscope.component';
@@ -70,6 +71,7 @@ const routes: Routes = [
       {
         path: 'user/:profile_id',
         canActivate: [AuthGuard],
+        canDeactivate: [UnsavedChangesGuard],
         component: UserViewComponent
       },
       {
@@ -167,6 +169,13 @@ const routes: Routes = [
         component: WatermarkComponent
       },
       {
+        // Settings → Website Branding (the API allows SUPER_ADMIN only)
+        path: 'website-branding',
+        canActivate: [AuthGuard],
+        canDeactivate: [UnsavedChangesGuard],
+        component: WebsiteBrandingComponent
+      },
+      {
         path: 'create_user',
         canActivate: [AuthGuard],
         component: CreateUserComponent
@@ -199,8 +208,8 @@ const routes: Routes = [
 
       {
         path: 'chatingpage/:id',
-        canActivate: [AuthGuard],
-        component: ViewchatingpageComponent
+        redirectTo: '/chating',
+        pathMatch: 'full'
       }, {
         path: 'plan-Deatils/:id',
         canActivate: [AuthGuard],

@@ -42,7 +42,6 @@ export class ChangeuserpassComponent implements OnInit {
       JSON.stringify(alldata),
       kye
     ).toString();
-    console.log('auth/2wayverification', encripted);
 
     this.router.navigate(['auth/2wayverification', encripted]);
   }
@@ -73,7 +72,6 @@ export class ChangeuserpassComponent implements OnInit {
            ORDER BY user_creation_date_time DESC ;
             `;
     }
-    console.log(Quary);
 
 
     this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
@@ -130,6 +128,8 @@ export class ChangeuserpassComponent implements OnInit {
         // this.collectionSize=
 
         this.tableData = res['data'];
+      } else {
+        this.tableData = [];
       }
     });
   }

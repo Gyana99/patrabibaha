@@ -81,7 +81,7 @@ export class ContryComponent implements OnInit {
           },
         };
 
-        this.ApiParameter.savedata('country', updateData).subscribe(
+        this.ApiParameter.saveUnique('country', updateData, ['name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -114,7 +114,7 @@ export class ContryComponent implements OnInit {
           },
           whereConditions: { id: this.countrygroup.value.id },
         };
-        this.ApiParameter.updatedata('country', updateData).subscribe(
+        this.ApiParameter.updateUnique('country', updateData, ['name']).subscribe(
           (res: any) => {
 
             if (res.success) {
@@ -129,6 +129,13 @@ export class ContryComponent implements OnInit {
                   "coulemnname" : "user_country"
                 }
                 this.CommonService.coloumUpdated(update).subscribe((res:any)=>{});
+                // states and cities are looked up by the country's name, so they follow a rename
+                ['state', 'city'].forEach((table) =>
+                  this.ApiParameter.updatedata(table, {
+                    data: { country_name: updateData.data.name },
+                    whereConditions: { country_id: updateData.whereConditions.id },
+                  }).subscribe(() => {})
+                );
                 this.ngOnInit();
               });
             } else {
@@ -157,6 +164,7 @@ export class ContryComponent implements OnInit {
     this.pegination_required = true;
     var quary = `SELECT *, COUNT(*) OVER () AS total_count
       FROM country
+      WHERE deleted = 0
       ORDER BY name ASC
       LIMIT ${limit} OFFSET ${start}`;
 
@@ -164,8 +172,9 @@ export class ContryComponent implements OnInit {
     if (loadSpecificData) {
       quary = `SELECT *, COUNT(*) OVER () AS total_count
       FROM country
-      WHERE name = '${search_text}'
-         OR phonecode = '${search_text}'
+      WHERE (name = '${search_text}'
+         OR phonecode = '${search_text}')
+         AND deleted = 0
          ORDER BY name ASC
        `;
     }
@@ -211,6 +220,12 @@ export class ContryComponent implements OnInit {
   }
 
   delete(id: any, name: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this country? Its states and cities are deleted too.',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
 
 
     this.blockUI.start('Deleting...');
@@ -220,23 +235,21 @@ export class ContryComponent implements OnInit {
       this.blockUI.stop();
       if (res.success) {
         this.ApiParameter.deletedata('state', {
-          whereConditions: { country_name: name },
-        }).subscribe((res: any) => {
-          if (res.success) {
-            this.ApiParameter.deletedata('city', {
-              whereConditions: { country_name: name },
-            }).subscribe((res: any) => {
-              if (res.success) {
-                Swal.fire('Success', res.message, 'success').then(() => {
-                  this.ngOnInit();
-                });
-              }
+          whereConditions: { country_id: id },
+        }).subscribe(() => {
+          // "nothing deleted" only means that the country had no states or cities
+          this.ApiParameter.deletedata('city', {
+            whereConditions: { country_id: id },
+          }).subscribe(() => {
+            Swal.fire('Success', 'Delete Successfully!', 'success').then(() => {
+              this.ngOnInit();
             });
-          }
+          });
         });
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
 
@@ -376,7 +389,8 @@ export class ContryComponent implements OnInit {
         if (r.isConfirmed) {
           let updateData = {
             data: {
-              deleted: 0,
+              deleted: 1,
+              status: 0,
             },
             type: 'Delete',
             whereConditions: this.allId,

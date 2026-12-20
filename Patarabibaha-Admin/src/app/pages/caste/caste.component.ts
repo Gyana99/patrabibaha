@@ -49,7 +49,7 @@ export class CasteComponent implements OnInit {
     this.allId = [];
     this.cast = new FormGroup({
       id: new FormControl(''),
-      cast_name: new FormControl(''),
+      cast_name: new FormControl('', [Validators.required]),
     });
     this.button = 'Submit';
     this.getAllData(0, this.apiFetchRecordLimit);
@@ -67,7 +67,7 @@ export class CasteComponent implements OnInit {
             created_At: moment().toISOString(),
           },
         };
-        this.ApiParameter.savedata('cast_table', updateData).subscribe(
+        this.ApiParameter.saveUnique('cast_table', updateData, ['cast_name']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -78,7 +78,7 @@ export class CasteComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -87,7 +87,7 @@ export class CasteComponent implements OnInit {
       } else {
         Swal.fire({
           icon: 'error',
-          text: 'Please Enter Mother Tongue Name',
+          text: 'Please Enter Caste Name',
         });
       }
     } else if (this.button == 'Update') {
@@ -98,7 +98,7 @@ export class CasteComponent implements OnInit {
           },
           whereConditions: { id: this.cast.value.id },
         };
-        this.ApiParameter.updatedata('cast_table', updateData).subscribe(
+        this.ApiParameter.updateUnique('cast_table', updateData, ['cast_name']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -127,7 +127,7 @@ export class CasteComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -136,7 +136,7 @@ export class CasteComponent implements OnInit {
       } else {
         Swal.fire({
           icon: 'error',
-          text: 'Please Enter Mother Tongue Name',
+          text: 'Please Enter Caste Name',
         });
       }
     }
@@ -161,7 +161,6 @@ export class CasteComponent implements OnInit {
            ORDER BY cast_name ASC;
          `;
     }
-    console.log(quary);
 
     this.blockUI.start('Loading...');
 
@@ -202,6 +201,12 @@ export class CasteComponent implements OnInit {
     });
   }
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('cast_table', {
       whereConditions: { id: data },
@@ -214,6 +219,7 @@ export class CasteComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
   publish(id: any, status: any) {

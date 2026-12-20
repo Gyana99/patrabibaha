@@ -90,19 +90,17 @@ export class LoginactivityComponent implements OnInit {
     FROM login_activity AS a
     LEFT JOIN user_info AS b ON a.user_id = b.user_id
     LEFT JOIN auth_user AS c ON a.user_id = c.auth_ID
+    WHERE (a.user_id = '${search_text}'
+      OR c.auth_ID = '${search_text}'
+      OR b.user_fname = '${search_text}'
+      OR b.user_lname = '${search_text}'
+      OR c.auth_phone_no like '%${search_text}%')
     GROUP BY a.user_id
-    ORDER BY MAX(a.login_date_time) DESC
-    WHERE a.user_id = '${search_text}'
-     OR c.auth_ID = '${search_text}'
-     OR b.user_fname = '${search_text}'
-     OR b.user_lname = '${search_text}'
-     OR c.auth_phone_no like '%${search_text}%'
-   `;
+    ORDER BY MAX(a.login_date_time) DESC`;
     }
 
     this.ApiParameter.fetchDataFormQuery(quary).subscribe((res: any) => {
       this.blockUI.stop()
-      console.log(res);
 
       if (res.success && res['data'].length > 0) {
 

@@ -40,32 +40,24 @@ export class TicketviewComponent implements OnInit {
     });
   }
   saveResolution() {
-    if(this.status == 1){
-      Swal.fire('Change not Happen')
-    }else{
-      if(this.resolutionDetails == undefined || this.resolutionDetails == ''){
-        let updateData = {
-          "data": {
-            "new": 2,
-          },
-          "whereConditions": { id: this.data?.id }
-        }
-        this.ApiParameterScript.updatedata('contact_admin', updateData).subscribe((res: any) => {
-            this.ngOnInit();
-        });
-      }else{
-        let updateData = {
-          "data": {
-            "new": 3,
-            "admin_message":this.resolutionDetails
-          },
-          "whereConditions": { id: this.data?.id }
-        }
-        this.ApiParameterScript.updatedata('contact_admin', updateData).subscribe((res: any) => {
-            this.ngOnInit();
-        });
-      }
+    const status = Number(this.status);
+    const details = (this.resolutionDetails || '').trim();
+    if (status === Number(this.dataoffeedback?.new) && status !== 3) {
+      Swal.fire({ icon: 'info', text: 'Please change the status first.' });
+      return;
     }
+    if (status === 3 && !details) {
+      Swal.fire({ icon: 'error', text: 'Please enter the resolution details.' });
+      return;
+    }
+    const updateData = {
+      data: { new: status, ...(status === 3 ? { admin_message: details } : {}) },
+      whereConditions: { id: this.data?.id },
+    };
+    this.ApiParameterScript.updatedata('contact_admin', updateData).subscribe((res: any) => {
+      Swal.fire({ icon: res?.success ? 'success' : 'warning', text: res?.message });
+      this.ngOnInit();
+    });
   }
   onStatusChange(data: any) {
     if (data.target.value == '3') {

@@ -697,3 +697,6 @@
     animation: dothatopcheck-19 0.4s ease 0s forwards;
   }
 
+
+/* Shared responsive rules: keep last. */
+@import "./assets/scss/responsive";

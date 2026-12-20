@@ -110,7 +110,7 @@
                   <tr>
                     <td class="text-center">
                       <input type="checkbox" class="check" [value]="data?.user_phone_no"
-                        (change)="getId(data?.user_email,$event)" name="" id="">
+                        (change)="getId(data?.user_phone_no,$event)" name="" id="">
                     </td>
                     <td>{{ i+1 }}</td>
                     <td [title]="data?.user_fname+' '+data?.user_lname"> {{data?.user_fname+'
@@ -207,8 +207,9 @@
     </div>
   </div>
 </div>
-<div class="pediter">
-  <p-editor formControlName="termand_condition_content" [style]="{ height: '620px' }"></p-editor>
+<div class="alert alert-warning" role="alert">
+  No SMS gateway is connected to this portal, so messages cannot be sent from here yet. You can still
+  select members to collect their phone numbers below.
 </div>
 <div class="container">
 
@@ -217,6 +218,6 @@
   </div>
 </div>
 <div class="bten">
-  <button>Send Email</button>
+  <button type="button" disabled style="opacity: 0.6; cursor: not-allowed;">Send SMS</button>
 </div>
 

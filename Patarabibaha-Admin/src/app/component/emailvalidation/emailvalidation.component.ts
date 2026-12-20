@@ -81,12 +81,12 @@ export class EmailvalidationComponent implements OnInit {
         Quary = `select * ,COUNT(*) OVER () AS total_count
         from user_info as a left join auth_user as b
         on a.user_id = b.auth_ID
-        WHERE a.user_mail_varification = 0
-        b.user_id = '${search_text}'
-      OR a.auth_ID = '${search_text}'
+        WHERE (a.user_id = '${search_text}'
       OR a.user_fname = '${search_text}'
       OR a.user_lname = '${search_text}'
-      OR b.auth_phone_no like '%${search_text}%'`
+      OR a.user_email like '%${search_text}%'
+      OR b.auth_phone_no like '%${search_text}%')
+      AND a.user_mail_varification = 0`
       }
     this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
 
@@ -96,6 +96,8 @@ export class EmailvalidationComponent implements OnInit {
         this.collectionSize = Math.ceil(res['data'][0].total_count/this.apiFetchRecordLimit)*10;
         this.finaldata = res['data'];
 
+      } else {
+        this.finaldata = [];
       }
     });
   }
@@ -105,6 +107,7 @@ export class EmailvalidationComponent implements OnInit {
   approve(data:any){
     Swal.fire({
       icon: 'question',
+      showCancelButton: true,
       text: 'Do You Want to Approve'
     }).then((r: any) => {
 
@@ -188,6 +191,8 @@ export class EmailvalidationComponent implements OnInit {
 
         this.tableData = res['data'];
 
+      } else {
+        this.tableData = [];
       }
 
     })
@@ -216,7 +221,7 @@ export class EmailvalidationComponent implements OnInit {
       OR a.user_fname = '${search_text}'
       OR a.user_lname = '${search_text}'
       OR b.auth_phone_no like '%${search_text}%')
-      AND  a.user_phone_varification = 0
+      AND  a.user_mail_varification = 0
       AND  a.user_gender = 'Male'
       `;
 
@@ -232,6 +237,8 @@ export class EmailvalidationComponent implements OnInit {
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.finaldata = res['data'];
 
+      } else {
+        this.finaldata = [];
       }
     });
 
@@ -254,7 +261,7 @@ export class EmailvalidationComponent implements OnInit {
       OR a.user_fname = '${search_text}'
       OR a.user_lname = '${search_text}'
       OR b.auth_phone_no like '%${search_text}%')
-      AND  a.user_phone_varification = 0
+      AND  a.user_mail_varification = 0
       AND  a.user_gender = 'Female'
       `;
 
@@ -270,6 +277,8 @@ export class EmailvalidationComponent implements OnInit {
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.finaldata = res['data'];
 
+      } else {
+        this.finaldata = [];
       }
     });
 

@@ -2,7 +2,7 @@
 
 <div class="container-fluid">
   <div class="row">
-    <div class="col-5">
+    <div class="col-12 col-lg-5 mb-3">
       <div class="holder">
         <div class="caption  p-3 justify-content-center align-items-center">
           <div class="text-center">
@@ -29,7 +29,7 @@
               </div>
 
 
-              <div class="action">
+              <div class="action d-flex flex-wrap">
                 <button pButton pRipple type="button" label="Expand" class="p-button-success p-button-text"
                   (click)="expand(user)"><i class="fa-solid fa-expand  expand fw-bold me-1"></i></button>
                 <button pButton pRipple type="button" label="Delete" class="p-button-danger p-button-text"
@@ -59,13 +59,13 @@
         </div>
       </div>
     </div>
-    <div class="col-7 ">
+    <div class="col-12 col-lg-7">
       <div class="holder">
         <div class="caption row p-3 justify-content-center align-items-center">
           <div class="col">
             <span class="fw-bold fs-3">Add User </span>
           </div>
-          <div class="col d-flex justify-content-end align-items-center">
+          <div class="col d-flex flex-wrap flex-xl-nowrap justify-content-end align-items-center">
             <button pButton pRipple type="button" label="Add" class="m-1" (click)="add()"></button>
             <button pButton pRipple type="button" label="Save" class="p-button-success m-1" [hidden]="allowToSave"
               [disabled]="!userFormData.valid" (click)="save()"></button>
@@ -228,5 +228,5 @@
   </div>
 </div>
 <p-toast></p-toast>
-<p-confirmDialog [style]="{width: '50vw'}" header="Confirmation" icon="pi pi-exclamation-triangle"
+<p-confirmDialog [style]="{width: '50vw'}" [breakpoints]="{'991px': '75vw', '575px': '92vw'}" header="Confirmation" icon="pi pi-exclamation-triangle"
   acceptButtonStyleClass="p-button-danger"></p-confirmDialog>

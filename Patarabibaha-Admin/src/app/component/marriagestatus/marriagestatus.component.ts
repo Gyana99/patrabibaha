@@ -63,16 +63,18 @@ export class MarriagestatusComponent implements OnInit {
   getAllData(start: number, limit: number, loadSpecificData: boolean = false, search_text?: any){
     var quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
-      LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID AND a.marriage_status = 0
+      LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
+      WHERE a.marriage_status = 0
       LIMIT ${limit} OFFSET ${start}`;
     if (loadSpecificData) {
       quary = `SELECT a.*, b.*, COUNT(*) OVER () AS total_count
       FROM user_info AS a
       LEFT JOIN auth_user AS b ON a.user_id = b.auth_ID
-      WHERE a.user_id = '${search_text}'
+      WHERE (a.user_id = '${search_text}'
          OR b.auth_ID = '${search_text}'
          OR a.user_fname = '${search_text}'
-         OR a.user_lname = '${search_text}';
+         OR a.user_lname = '${search_text}')
+      AND a.marriage_status = 0
        `;
     }
 

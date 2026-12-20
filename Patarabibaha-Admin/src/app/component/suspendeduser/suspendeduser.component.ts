@@ -109,6 +109,8 @@ export class SuspendeduserComponent implements OnInit {
         // this.collectionSize=
 
         this.tableData = res['data'];
+      } else {
+        this.tableData = [];
       }
     });
   }
@@ -154,13 +156,12 @@ export class SuspendeduserComponent implements OnInit {
       Quary = `select * , COUNT(*) OVER () AS total_count
       from auth_user as a
       Join user_info as b on a.auth_ID = b.user_id
-      WHERE b.user_id = '${search_text}'
-      OR a.auth_ID = '${search_text}'
-      OR b.user_fname = '${search_text}'
-      OR b.user_lname = '${search_text}'
-      OR a.auth_phone_no like '%${search_text}%'
-      AND b.deleted = 1
-      `;
+      WHERE (b.user_id = '${search_text}'
+        OR a.auth_ID = '${search_text}'
+        OR b.user_fname = '${search_text}'
+        OR b.user_lname = '${search_text}'
+        OR a.auth_phone_no like '%${search_text}%')
+      AND b.deleted = 1`;
     }
     this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
@@ -169,6 +170,8 @@ export class SuspendeduserComponent implements OnInit {
         this.collectionSize =
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.finaldata = res['data'];
+      } else {
+        this.finaldata = [];
       }
     });
   }
@@ -189,14 +192,13 @@ export class SuspendeduserComponent implements OnInit {
       Quary = `select * , COUNT(*) OVER () AS total_count
       from auth_user as a
       Join user_info as b on a.auth_ID = b.user_id
-      WHERE b.user_id = '${search_text}'
-      OR a.auth_ID = '${search_text}'
-      OR b.user_fname = '${search_text}'
-      OR b.user_lname = '${search_text}'
-      OR a.auth_phone_no like '%${search_text}%'
+      WHERE (b.user_id = '${search_text}'
+        OR a.auth_ID = '${search_text}'
+        OR b.user_fname = '${search_text}'
+        OR b.user_lname = '${search_text}'
+        OR a.auth_phone_no like '%${search_text}%')
       AND b.deleted = 1
-      AND b.user_gender = 'Female'
-      `;
+      AND b.user_gender = 'Female'`;
     }
     this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
@@ -227,14 +229,13 @@ export class SuspendeduserComponent implements OnInit {
       Quary = `select * , COUNT(*) OVER () AS total_count
       from auth_user as a
       Join user_info as b on a.auth_ID = b.user_id
-      WHERE b.user_id = '${search_text}'
-      OR a.auth_ID = '${search_text}'
-      OR b.user_fname = '${search_text}'
-      OR b.user_lname = '${search_text}'
-      OR a.auth_phone_no like '%${search_text}%'
+      WHERE (b.user_id = '${search_text}'
+        OR a.auth_ID = '${search_text}'
+        OR b.user_fname = '${search_text}'
+        OR b.user_lname = '${search_text}'
+        OR a.auth_phone_no like '%${search_text}%')
       AND b.deleted = 1
-      AND b.user_gender = 'Male'
-      `;
+      AND b.user_gender = 'Male'`;
     }
     this.ApiParameter.fetchDataFormQuery(Quary).subscribe((res: any) => {
       if (res.success && res['data'].length > 0) {
@@ -318,6 +319,7 @@ export class SuspendeduserComponent implements OnInit {
     if (this.allId.length == 0) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Select one user',
       });
     } else {
@@ -326,12 +328,13 @@ export class SuspendeduserComponent implements OnInit {
         filepath: environment.filePath,
       };
 
-      this.CommonService.expiredMail(param).subscribe((res: any) => {});
-      Swal.fire({
-        icon: 'success',
-        text: 'Mail send',
-      }).then(() => {
-        this.ngOnInit();
+      this.CommonService.expiredMail(param).subscribe(() => {
+        Swal.fire({
+          icon: 'success',
+          text: 'Mail sent',
+        }).then(() => {
+          this.ngOnInit();
+        });
       });
     }
   }
@@ -346,7 +349,8 @@ export class SuspendeduserComponent implements OnInit {
     }).then((result) => {
       if (result.value) {
         this.CommonService.deleteRequest({ id: data }).subscribe((res: any) => {
-          this.ngOnInit();
+          Swal.fire({ icon: res?.success ? 'success' : 'warning', text: res?.success ? 'Deleted' : 'This member was not deleted' })
+            .then(() => this.ngOnInit());
         });
       }
     });

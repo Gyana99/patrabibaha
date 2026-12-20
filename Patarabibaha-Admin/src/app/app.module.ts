@@ -24,6 +24,7 @@ import { ApproveModule } from './approve/approve.module';
 import { ImageCropperModule } from 'ngx-image-cropper';
 import { ChatModule } from './chat/chat.module';
 import { AuthorizationInterceptor } from './utils/authorization.interceptor';
+import { BrandingService } from './services/branding.service';
 import { AuthService } from './auth/auth.service';
 import { AuthComponent } from './layout/auth/auth.component';
 import { AdminComponent } from './layout/admin/admin.component';
@@ -35,6 +36,10 @@ export function initStartUpAPIConfiugration(AppInitializationServiceServiceServi
   return ()=>{
     return AppInitializationServiceServiceService.initStartUpAPIConfiugration()
   }
+}
+/** Website branding (logos, name, title, favicon): starts from the stored copy, refreshes in the background. */
+export function initBranding(branding: BrandingService) {
+  return () => branding.init();
 }
 export function checkLoginMode(auth: AuthService) {
 
@@ -75,7 +80,7 @@ export function checkLoginMode(auth: AuthService) {
         template: BlockUiCustomTemplateComponent
       }
     ),
-    ToastrModule.forRoot(),
+    ToastrModule.forRoot({ preventDuplicates: true }),
     ImageCropperModule,
     ServiceWorkerModule.register('/ngsw-worker.js', { enabled: environment.production })
 
@@ -95,6 +100,12 @@ export function checkLoginMode(auth: AuthService) {
       useFactory: checkLoginMode,
       deps: [AuthService],
       multi: true, // Indicates that there can be multiple APP_INITIALIZER functions
+    },
+    {
+      provide: APP_INITIALIZER,
+      useFactory: initBranding,
+      deps: [BrandingService],
+      multi: true,
     },
     {
       provide: HTTP_INTERCEPTORS,

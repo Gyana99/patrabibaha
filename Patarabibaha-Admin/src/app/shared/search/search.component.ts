@@ -48,7 +48,8 @@ export class SearchComponent implements OnInit {
     
 
     if (search_text && search_text != '') {
-      this.clickSearch.emit(search_text);
+      // Every consumer places this text inside a quoted SQL literal, so escape it once here.
+      this.clickSearch.emit(search_text.trim().replace(/\\/g, '\\\\').replace(/'/g, "''"));
     } else {
       Swal.fire('Warning', "Search Field Can't Be Empty", 'info')
     }

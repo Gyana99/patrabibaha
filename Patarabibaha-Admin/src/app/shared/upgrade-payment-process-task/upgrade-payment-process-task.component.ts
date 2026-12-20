@@ -70,6 +70,7 @@ export class UpgradePaymentProcessTaskComponent implements OnInit {
     if (this.palnType && this.paymentType) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: "Do you want upgrade Mr/Miss " + this.user_Data.user_fname + " " + this.user_Data.user_lname + " 's plan"
       }).then((r: any) => {
         if (r.isConfirmed) {
@@ -81,6 +82,8 @@ export class UpgradePaymentProcessTaskComponent implements OnInit {
               }).then(()=>{
                 location.reload();
               });
+            } else {
+              Swal.fire({ icon: 'warning', text: res?.message || 'Something went wrong. Please try again.' });
             }
           })
         }

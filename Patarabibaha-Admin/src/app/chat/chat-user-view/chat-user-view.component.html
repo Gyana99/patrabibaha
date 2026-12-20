@@ -1,8 +1,8 @@
 
 
 <div class="main-pane p-0">
-    <div class="d-flex justify-between align-items-center">
-        <div>
+    <div class="d-flex flex-wrap flex-xl-nowrap gap-2 justify-content-between align-items-center">
+        <div class="mw-100">
             <!-- Search Start -->
             <app-search (getSerachText)="getSearchText($event)" [search_btn]="true" (clickSearch)="search($event)" ></app-search>
 
@@ -34,7 +34,7 @@
                                 </div>
                                 <div class="py-1 lg:py-2 bg-white rounded-b-lg flex flex-col justify-between ">
                                     <div class="px-1 lg:px-2 mb-2">
-                                        <button mat-button color="accent" class="w-100 mb-2 text-wrap"
+                                        <button mat-button color="accent" class="w-100 mb-2 text-wrap text-break"
                                             style="width: 6rem;">{{user?.user_fname |uppercase}}&nbsp;{{user?.user_lname
                                             |uppercase}} </button>
                                         <!-- <h1 class="text-12px text-14px text-16px font-semibold line-clamp-2 h-36px sm:h-[40px] text-center fw-bold mt-3 text-wrap"

@@ -1,191 +1,153 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
-import { BlockUI, NgBlockUI } from 'ng-block-ui';
-import { Table } from 'primeng/table';
+import * as moment from 'moment';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { AdminAlertService } from 'src/app/services/admin-alert.service';
+import { ApiService } from 'src/app/services/api.service';
 import { AppService } from 'src/app/services/app.service';
-import Swal from 'sweetalert2';
 
+type PhotoAction = 'approve' | 'reject' | 'setProfile' | 'delete';
+
+interface PhotoRow {
+  id: number;
+  file: string;
+  src: string;
+  status: string;
+  statusLabel: string;
+  uploadedAt: string;
+  isProfile: boolean;
+}
+
+/**
+ * Photo review modal (member profile page and Approvals → Profile Images).
+ * Each button only shows when the action is possible for that photo; the server checks it again
+ * and refuses a photo that was already processed. The opener reloads when the modal closes.
+ */
 @Component({
   selector: 'app-image-view-operation',
   templateUrl: './image-view-operation.component.html',
   styleUrls: ['./image-view-operation.component.scss'],
 })
 export class ImageViewOperationComponent implements OnInit {
-  @BlockUI() blockUI: NgBlockUI;
-  // **************************
-  user_id: string;
-  allProfileImage_Data: any[] = [];
+  @Input() user_id: string;
+  photos: PhotoRow[] = [];
+  loading = true;
+  loadError = '';
+  memberName = '';
+  filter: 'all' | 'pending' | 'approved' | 'reject' = 'all';
+  /** Changes made while the modal was open (the opener refreshes when > 0). */
+  changes = 0;
+  busyId: number | null = null;
+  private profileFile = '';
 
-  representatives!: any[];
+  readonly filters: { key: 'all' | 'pending' | 'approved' | 'reject'; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'pending', label: 'Pending' },
+    { key: 'approved', label: 'Approved' },
+    { key: 'reject', label: 'Rejected' },
+  ];
 
-  statuses!: any[];
-
-  loading: boolean = true;
-
-  activityValues: number[] = [0, 100];
   constructor(
     public modal: NgbActiveModal,
     private ApiParameterScript: ApiParameterScript,
-    private appservices: AppService
+    private appservices: AppService,
+    private api: ApiService,
+    private alert: AdminAlertService
   ) {}
 
   ngOnInit() {
-    var apiData = {
+    this.load();
+  }
+
+  get visible(): PhotoRow[] {
+    return this.filter === 'all' ? this.photos : this.photos.filter((p) => p.status === this.filter);
+  }
+
+  countOf(key: string): number {
+    return key === 'all' ? this.photos.length : this.photos.filter((p) => p.status === key).length;
+  }
+
+  load(): void {
+    this.loading = true;
+    this.loadError = '';
+    this.ApiParameterScript.fetchdata('user_info', {
+      projection: ['user_profile_image', 'user_fname', 'user_lname'],
+      whereConditions: { user_id: this.user_id },
+    }).subscribe((res: any) => {
+      const m = res?.data?.[0];
+      this.profileFile = m?.user_profile_image || '';
+      this.memberName = [m?.user_fname, m?.user_lname].filter(Boolean).join(' ');
+      this.photos.forEach((p) => (p.isProfile = p.file === this.profileFile));
+    });
+    this.ApiParameterScript.fetchdata('user_profile_images', {
       projection: ['*'],
       whereConditions: { user_ID: this.user_id },
-    };
-    this.allProfileImage_Data = [];
-    this.ApiParameterScript.fetchdata('user_profile_images', apiData).subscribe(
-      (getprofile_res: any) => {
+    }).subscribe({
+      next: (res: any) => {
         this.loading = false;
-        if (getprofile_res.success && getprofile_res['data'].length > 0) {
-          getprofile_res.data.forEach((element: any) => {
-            this.allProfileImage_Data.push({
-              id: element.id,
-              previewImageSrc: `${this.appservices.getFilePath()}storage/${
-                element.user_profile_images
-              }`,
-              thumbnailImageSrc: `${this.appservices.getFilePath()}storage/${
-                element.user_profile_images
-              }`,
-              alt: element.user_profile_images,
-              title: element.user_profile_images,
-              created_At: element.created_At,
-              status: element.status,
-              user_ID: element.user_ID,
-            });
-          });
-
-
-        } else {
-          this.allProfileImage_Data = [];
+        if (!res?.success) {
+          this.loadError = this.alert.messageOf(res, 'The photos could not be loaded.');
+          return;
         }
-      }
-    );
-
-    this.representatives = [
-      { name: 'Amy Elsner', image: 'amyelsner.png' },
-      { name: 'Anna Fali', image: 'annafali.png' },
-      { name: 'Asiya Javayant', image: 'asiyajavayant.png' },
-      { name: 'Bernardo Dominic', image: 'bernardodominic.png' },
-      { name: 'Elwin Sharvill', image: 'elwinsharvill.png' },
-      { name: 'Ioni Bowcher', image: 'ionibowcher.png' },
-      { name: 'Ivan Magalhaes', image: 'ivanmagalhaes.png' },
-      { name: 'Onyama Limba', image: 'onyamalimba.png' },
-      { name: 'Stephen Shaw', image: 'stephenshaw.png' },
-      { name: 'Xuxue Feng', image: 'xuxuefeng.png' },
-    ];
-
-    this.statuses = [
-      { label: 'Pending', value: 'pending' },
-      { label: 'Approved', value: 'approved' },
-      { label: 'Cancled', value: 'cancled' },
-      { label: 'Reject', value: 'reject' },
-    ];
+        const base = `${this.appservices.getFilePath()}storage/`;
+        this.photos = (res.data || [])
+          .map((p: any) => {
+            const status = String(p.status || 'pending').toLowerCase();
+            const at = moment(p.created_At);
+            return {
+              id: Number(p.id),
+              file: p.user_profile_images,
+              src: base + p.user_profile_images,
+              status,
+              statusLabel: status === 'approved' ? 'Approved' : status === 'reject' ? 'Rejected' : status === 'pending' ? 'Pending' : status,
+              uploadedAt: at.isValid() ? at.format('DD MMM YYYY, hh:mm A') : '',
+              isProfile: p.user_profile_images === this.profileFile,
+            };
+          })
+          .sort((a: PhotoRow, b: PhotoRow) => b.id - a.id);
+      },
+      error: (err) => {
+        this.loading = false;
+        this.loadError = this.alert.messageOf(err, 'The photos could not be loaded.');
+      },
+    });
   }
 
-  clear(table: Table) {
-    table.clear();
-  }
-
-  getSeverity(status: any) {
-    switch (status) {
-      case 'cancled':
-      case 'reject':
-        return 'danger';
-
-      case 'approved':
-        return 'success';
-
-      case 'new':
-        return 'info';
-
-      case 'pending':
-        return 'warning';
-
-      default:
-        return 'success';
+  async act(photo: PhotoRow, action: PhotoAction): Promise<void> {
+    if (this.busyId !== null) return;
+    const who = this.memberName ? `${this.memberName} (${this.user_id})` : this.user_id;
+    const text: Record<PhotoAction, { title: string; text: string; confirm: string; danger?: boolean }> = {
+      approve: { title: 'Approve this photo?', text: `The photo becomes visible on the profile of ${who}.`, confirm: 'Approve' },
+      reject: { title: 'Reject this photo?', text: `The photo of ${who} is hidden from other members.`, confirm: 'Reject', danger: true },
+      setProfile: { title: 'Use as profile photo?', text: `This photo becomes the main profile photo of ${who}.`, confirm: 'Set as profile photo' },
+      delete: { title: 'Delete this photo?', text: `The photo of ${who} is removed permanently. This cannot be undone.`, confirm: 'Delete', danger: true },
+    };
+    const t = text[action];
+    this.busyId = photo.id;
+    const res = await this.alert.confirmAction({
+      title: t.title,
+      text: t.text,
+      confirmText: t.confirm,
+      danger: t.danger,
+      action: () => this.api.reviewPhoto(photo.id, action),
+      successTitle: false,
+    });
+    this.busyId = null;
+    if (res) {
+      this.changes++;
+      this.load();
     }
   }
 
-  approved(image: any) {
-    this.blockUI.start('Please Wait...');
-    var update_Dta = {
-      data: { status: 'approved', user_profile_images_for_approval: 1 },
-      whereConditions: { id: image.id, user_ID: image.user_ID },
-    };
-    this.ApiParameterScript.updatedata(
-      'user_profile_images',
-      update_Dta
-    ).subscribe((res: any) => {
-
-      this.blockUI.stop();
-      if (res.success) {
-        Swal.fire('Success', res.message, 'success').then(() => {
-          this.ngOnInit();
-        });
-      } else [Swal.fire('Error', res.message, 'error')];
-    });
+  close(): void {
+    this.modal.close(this.changes);
   }
 
-  delet(image: any) {
-    Swal.fire({
-      title: 'Do You Want to Delete?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Yes, delete it!',
-      cancelButtonText: 'No, keep it',
-    }).then((result) => {
-      if (result.isConfirmed) {
-        this.ApiParameterScript.deletedata('user_profile_images', {
-          whereConditions: { id: image.id },
-        }).subscribe((res: any) => {
-          this.blockUI.stop();
-          if (res.status) {
-            this.ngOnInit();
-          }
-        });
-      }
-    });
-  }
-
-  reject(image: any) {
-    this.blockUI.start('Please Wait...');
-    var update_Dta = {
-      data: { status: 'reject', user_profile_images_for_approval: 0 },
-      whereConditions: { id: image.id, user_ID: image.user_ID },
-    };
-    this.ApiParameterScript.updatedata(
-      'user_profile_images',
-      update_Dta
-    ).subscribe((res: any) => {
-
-      this.blockUI.stop();
-      if (res.success) {
-        Swal.fire('Success', res.message, 'success').then(() => {
-          this.ngOnInit();
-        });
-      } else [Swal.fire('Error', res.message, 'error')];
-    });
-  }
-
-  setProfile_picture(image: any) {
-    this.blockUI.start('Please Wait...');
-    var update_Dta = {
-      data: { user_profile_image: image.title },
-      whereConditions: { user_id: image.user_ID },
-    };
-    this.ApiParameterScript.updatedata('user_info', update_Dta).subscribe(
-      (res: any) => {
-
-        this.blockUI.stop();
-        if (res.success) {
-          Swal.fire('Success', res.message, 'success').then(() => {
-            this.ngOnInit();
-          });
-        } else [Swal.fire('Error', res.message, 'error')];
-      }
-    );
+  onImageError(e: Event): void {
+    const img = e.target as HTMLImageElement;
+    if (img && !img.dataset['fallback']) {
+      img.dataset['fallback'] = '1';
+      img.src = 'assets/images/default-avatar.svg';
+    }
   }
 }

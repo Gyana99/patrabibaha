@@ -159,14 +159,14 @@
         <p style="color: #4cb96b;">
             Thank you for providing your valuable feedback! We have successfully received your submission with token no: <%= locals.profile_id %>. Your input is important to us, and we strive to address all concerns promptly. An admin will review your feedback and get in touch with you shortly.
         </p>
-        <p style="color: #4cb96b;">Best Regards, <br>ChoiceMarriage Team</p>
+        <p style="color: #4cb96b;">Best Regards, <br><%= locals.brandSignature %></p>
 
         <div class="social-icons">
-            <a href="<%= locals.fb %>"><img src="https://choicemarriage.com/storage/facebook.png" alt="Facebook"></a>
-            <a href="<%= locals.in %>"><img src="https://choicemarriage.com/storage/instagram.png" alt="Instagram"></a>
-            <a href="<%= locals.ld %>"><img src="https://choicemarriage.com/storage/linkedin.png" alt="LinkedIn"></a>
-            <a href="<%= locals.yt %>"><img src="https://choicemarriage.com/storage/youtube.png" alt="YouTube"></a>
-            <a href="<%= locals.x %>"><img src="https://choicemarriage.com/storage/x.png" alt="X"></a>
+            <a href="<%= locals.fb %>"><img src="<%= locals.brandStorageUrl %>/facebook.png" alt="Facebook"></a>
+            <a href="<%= locals.in %>"><img src="<%= locals.brandStorageUrl %>/instagram.png" alt="Instagram"></a>
+            <a href="<%= locals.ld %>"><img src="<%= locals.brandStorageUrl %>/linkedin.png" alt="LinkedIn"></a>
+            <a href="<%= locals.yt %>"><img src="<%= locals.brandStorageUrl %>/youtube.png" alt="YouTube"></a>
+            <a href="<%= locals.x %>"><img src="<%= locals.brandStorageUrl %>/x.png" alt="X"></a>
         </div>
     </div>
 </body>

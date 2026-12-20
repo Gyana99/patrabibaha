@@ -11,6 +11,7 @@ import * as moment from 'moment';
 import { BlockUI, NgBlockUI } from 'ng-block-ui';
 import { Table } from 'primeng/table';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
+import { readImageFile } from 'src/app/script/image-file';
 import { ApiService } from 'src/app/services/api.service';
 import { AppService } from 'src/app/services/app.service';
 import { environment } from 'src/environments/environment';
@@ -131,26 +132,18 @@ export class ApprovalviweComponent implements OnInit {
   }
 
   handleInputChange(e: any) {
-    var file = e.dataTransfer ? e.dataTransfer.files[0] : e.target.files[0];
-    var pattern = /image-*/;
-    var reader = new FileReader();
-    if (!file.type.match(pattern)) {
-      alert('invalid format');
-      return;
-    }
-    reader.onload = this._handleReaderLoaded.bind(this);
-    reader.readAsDataURL(file);
-  }
-  _handleReaderLoaded(e: any) {
-    let reader = e.target;
-    this.imageSrc = reader.result;
-    this.image = false;
-    this.successStoryForm.patchValue({
-      wedding_photo: this.imageSrc,
+    readImageFile(e, (dataUrl) => {
+      this.imageSrc = dataUrl;
+      this.image = false;
+      this.successStoryForm.patchValue({ wedding_photo: dataUrl });
     });
-    
   }
   approve() {
+    const story = this.successStoryForm.value;
+    if (!story.login_name || !story.partner_name || !story.marriage_date || !story.ring_exchange_date) {
+      Swal.fire({ icon: 'error', text: 'Please select both members and enter the ring exchange and marriage dates.' });
+      return;
+    }
     let date1 = moment(this.successStoryForm.value.marriage_date).format(
       'YYYY-MM-DD'
     );
@@ -166,7 +159,8 @@ export class ApprovalviweComponent implements OnInit {
     this.apiservice
       .successStory(this.successStoryForm.value)
       .subscribe((res: any) => {
-        this.modal.close();
+        Swal.fire({ icon: res?.success ? 'success' : 'warning', text: res?.success ? 'Story approved' : 'Story not saved' });
+        if (res?.success) this.modal.close();
       });
   }
 }

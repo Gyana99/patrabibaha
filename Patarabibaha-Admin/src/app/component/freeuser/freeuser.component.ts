@@ -69,14 +69,12 @@ export class FreeuserComponent implements OnInit {
       LIMIT ${limit} OFFSET ${start}`;
     if (loadSpecificData) {
       Quary = `select * ,COUNT(*) OVER () AS total_count from user_info
-      where
-       user_id = '${search_text}'
-      OR user_phone_no = '${search_text}'
-      OR user_whatsapp_no = '${search_text}'
-      OR user_id  = '${search_text}'
-      OR user_gender = '${search_text}'
-      AND user_membership_plan_type = '${this.membersheepdata}'
-      `;
+      WHERE (user_id = '${search_text}'
+        OR user_phone_no = '${search_text}'
+        OR user_whatsapp_no = '${search_text}'
+        OR user_id  = '${search_text}'
+        OR user_gender = '${search_text}')
+      AND user_membership_plan_type = '${this.membersheepdata}'`;
     }
     
 
@@ -89,6 +87,8 @@ export class FreeuserComponent implements OnInit {
           Math.ceil(res['data'][0].total_count / this.apiFetchRecordLimit) * 10;
         this.tableData = res['data'];
         
+      } else {
+        this.tableData = [];
       }
     });
   }
@@ -201,6 +201,7 @@ export class FreeuserComponent implements OnInit {
     if (this.allId.length == 0) {
       Swal.fire({
         icon: 'question',
+        showCancelButton: true,
         text: 'Select one user',
       });
     } else {
@@ -210,12 +211,13 @@ export class FreeuserComponent implements OnInit {
       };
       
 
-      this.commonservice.freeMail(param).subscribe((res: any) => {});
-      Swal.fire({
-        icon: 'success',
-        text: 'Mail send',
-      }).then((res: any) => {
-        this.ngOnInit();
+      this.commonservice.freeMail(param).subscribe(() => {
+        Swal.fire({
+          icon: 'success',
+          text: 'Mail sent',
+        }).then(() => {
+          this.ngOnInit();
+        });
       });
     }
   }

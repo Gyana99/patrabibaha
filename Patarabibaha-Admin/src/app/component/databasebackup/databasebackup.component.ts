@@ -1,3 +1,4 @@
+import Swal from 'sweetalert2';
 import { Component, OnInit } from '@angular/core';
 import { ApiParameterScript } from 'src/app/script/api-parameter';
 import { ApiService } from 'src/app/services/api.service';
@@ -48,7 +49,6 @@ export class DatabasebackupComponent implements OnInit {
             FROM information_schema.tables
             WHERE table_schema = '${dbname}'
             LIMIT ${limit} OFFSET ${start};`;
-            console.log(query);
 
         this.ApiParameter.fetchDataFormQuery(query).subscribe((resd: any) => {
           if (resd.success && resd['data'].length > 0) {
@@ -63,8 +63,12 @@ export class DatabasebackupComponent implements OnInit {
               ) * 10;
 
             this.tableData = resd['data'];
+          } else {
+            this.tableData = [];
           }
         });
+      } else {
+        this.tableData = [];
       }
     });
   }
@@ -120,6 +124,8 @@ export class DatabasebackupComponent implements OnInit {
 
         this.tableData = res['data'];
 
+      } else {
+        this.tableData = [];
       }
     });
   }
@@ -145,6 +151,8 @@ export class DatabasebackupComponent implements OnInit {
         (modalRef.componentInstance as NotificationComponent).showNotification(
           'Backup successful Check '+res.file_path
         );
+      } else {
+        Swal.fire({ icon: 'error', text: res?.message || 'Backup failed.' });
       }
     });
   }

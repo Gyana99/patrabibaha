@@ -50,7 +50,7 @@ export class OccupationComponent implements OnInit {
     this.allId = [];
     this.occupation = new FormGroup({
       id: new FormControl(''),
-      occupation_name: new FormControl(''),
+      occupation_name: new FormControl('', [Validators.required]),
     });
     this.button = 'ADD';
     this.getAllData(0, this.apiFetchRecordLimit);
@@ -78,7 +78,7 @@ export class OccupationComponent implements OnInit {
           },
         };
 
-        this.ApiParameter.savedata('occupation', updateData).subscribe(
+        this.ApiParameter.saveUnique('occupation', updateData, ['occupation_name']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -89,13 +89,13 @@ export class OccupationComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
           }
         );
-      } else if (this.button == 'Update') {
+      } else {
         Swal.fire({
           icon: 'error',
           text: 'Please Enter Occupation Name',
@@ -111,7 +111,7 @@ export class OccupationComponent implements OnInit {
           whereConditions: { id: this.occupation.value.id },
         };
 
-        this.ApiParameter.updatedata('occupation', updateData).subscribe(
+        this.ApiParameter.updateUnique('occupation', updateData, ['occupation_name']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -131,7 +131,7 @@ export class OccupationComponent implements OnInit {
               });
             } else {
               Swal.fire({
-                icon: 'success',
+                icon: 'warning',
                 text: res.message,
               });
             }
@@ -166,7 +166,6 @@ export class OccupationComponent implements OnInit {
          `;
     }
 
-    console.log(quary);
 
 
     this.blockUI.start('Loading...');
@@ -204,6 +203,12 @@ export class OccupationComponent implements OnInit {
     });
   }
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('occupation', {
       whereConditions: { id: data },
@@ -216,6 +221,7 @@ export class OccupationComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
 

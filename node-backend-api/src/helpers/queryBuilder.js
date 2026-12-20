@@ -46,6 +46,11 @@ async function tableExists(table) {
   return schema.has(table.toLowerCase());
 }
 
+/** Lower-case names of every table in the database. */
+async function tableNames() {
+  return [...(await loadSchema()).keys()];
+}
+
 async function assertTable(table) {
   if (!(await tableExists(table))) throw invalidIdentifier(table);
   return table;
@@ -173,6 +178,7 @@ function compileInsert(table, rows) {
 module.exports = {
   loadSchema,
   tableExists,
+  tableNames,
   assertTable,
   hasColumn,
   quoteColumn,

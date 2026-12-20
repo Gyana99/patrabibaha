@@ -53,9 +53,9 @@ export class AnnualincomeComponent implements OnInit {
     this.allId = [];
     this.annualincome = new FormGroup({
       id: new FormControl(''),
-      annualincome: new FormControl(Number()),
-      annualincome_text: new FormControl(''),
-      amount: new FormControl(Number()),
+      annualincome: new FormControl(Number(), [Validators.required]),
+      annualincome_text: new FormControl('', [Validators.required]),
+      amount: new FormControl(Number(), [Validators.required]),
     });
     this.button = 'ADD';
     this.getAllAnnualIncome(0, this.apiFetchRecordLimit);
@@ -89,7 +89,7 @@ export class AnnualincomeComponent implements OnInit {
           },
         };
 
-        this.ApiParameter.savedata('annual_income', updateData).subscribe(
+        this.ApiParameter.saveUnique('annual_income', updateData, ['annualincome']).subscribe(
           (res: any) => {
             if (res.success) {
               Swal.fire({
@@ -123,7 +123,7 @@ export class AnnualincomeComponent implements OnInit {
           },
           whereConditions: { id: this.annualincome.value.id },
         };
-        this.ApiParameter.updatedata('annual_income', updateData).subscribe(
+        this.ApiParameter.updateUnique('annual_income', updateData, ['annualincome']).subscribe(
           (res: any) => {
             if (res.success) {
               let update = {
@@ -223,6 +223,12 @@ export class AnnualincomeComponent implements OnInit {
   }
 
   deleted(data: any) {
+    Swal.fire({
+      icon: 'question',
+      text: 'Do you want to delete this record?',
+      showCancelButton: true,
+    }).then((r: any) => {
+      if (!r.isConfirmed) return;
     this.blockUI.start('Deleting...');
     this.ApiParameter.deletedata('annual_income', {
       whereConditions: { id: data },
@@ -235,6 +241,7 @@ export class AnnualincomeComponent implements OnInit {
       } else {
         Swal.fire('Error', res.message, 'error');
       }
+    });
     });
   }
 

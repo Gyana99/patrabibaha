@@ -19,6 +19,7 @@ import { MobilenochangeComponent } from './mobilenochange/mobilenochange.compone
 import { EmailidchangeComponent } from './emailidchange/emailidchange.component';
 import { GenderchangeComponent } from './genderchange/genderchange.component';
 import { WhatsappnochangeComponent } from './whatsappnochange/whatsappnochange.component';
+import { ApprovalQueueComponent } from './approval-queue/approval-queue.component';
 
 
 
@@ -35,6 +36,7 @@ import { WhatsappnochangeComponent } from './whatsappnochange/whatsappnochange.c
     EmailidchangeComponent,
     GenderchangeComponent,
     WhatsappnochangeComponent,
+    ApprovalQueueComponent,
   ],
   imports: [
     CommonModule,
