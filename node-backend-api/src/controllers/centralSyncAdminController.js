@@ -71,25 +71,30 @@ const STATES = {
   pending: 'q.pending > 0',
   failed: "m.last_status IN ('failed', 'refused', 'conflict')",
   notshared: 'm.consent_profile = 0',
+  notsynced: "m.central_member_id IS NULL AND q.pending IS NULL AND COALESCE(m.last_status, 'sent') NOT IN ('failed', 'refused', 'conflict')",
 };
+/** These lists start from all members of this website, also those who were never asked or never agreed. */
+const EVERYONE = new Set(['', 'notsynced']);
 
 async function list(req, res) {
   if (!(await members.installed())) return ok(res, { installed: false, rows: [], total: 0 });
   const pageSize = [10, 25, 50, 100].includes(Number(opt(req.input, 'pageSize'))) ? Number(opt(req.input, 'pageSize')) : 25;
   const page = Math.max(1, Math.floor(Number(opt(req.input, 'page', 1)) || 1));
-  const where = ['m.site_id = ?'];
-  const args = [site()];
   const state = String(opt(req.input, 'state', '') || '');
+  const everyone = EVERYONE.has(state);
+  // a row of another website id (a changed CENTRAL_SYNC_SITE_ID) is never shown
+  const where = [everyone ? '(m.user_id IS NULL OR m.site_id = ?)' : 'm.site_id = ?'];
+  const args = [site()];
   if (Object.prototype.hasOwnProperty.call(STATES, state)) where.push(STATES[state]);
   const search = String(opt(req.input, 'search', '') || '').trim().slice(0, 100);
   if (search) {
-    where.push('(m.user_id LIKE ? OR m.central_member_id LIKE ? OR u.user_full_name LIKE ?)');
+    where.push(`(${everyone ? 'u' : 'm'}.user_id LIKE ? OR m.central_member_id LIKE ? OR u.user_full_name LIKE ?)`);
     args.push(like(search), like(search), like(search));
   }
-  const from = `FROM ${members.TABLE} m LEFT JOIN user_info u ON u.user_id = m.user_id
+  const from = `FROM ${everyone ? `user_info u LEFT JOIN ${members.TABLE} m` : `${members.TABLE} m LEFT JOIN user_info u`} ON u.user_id = m.user_id
     LEFT JOIN (SELECT user_id, COUNT(*) AS pending FROM ${outbox.TABLE} WHERE site_id = ? AND status = 'pending' GROUP BY user_id) q ON q.user_id = m.user_id WHERE ${where.join(' AND ')}`;
   const [rows, total] = await Promise.all([
-    db.query(`SELECT m.*, u.user_id AS here, u.user_full_name AS name, u.user_status, q.pending ${from} ORDER BY m.updated_at DESC, m.user_id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, [site(), ...args]),
+    db.query(`SELECT m.*, COALESCE(m.user_id, u.user_id) AS user_id, u.user_id AS here, u.user_full_name AS name, u.user_status, q.pending ${from} ORDER BY m.updated_at DESC, u.Id DESC LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`, [site(), ...args]),
     db.query(`SELECT COUNT(*) AS n ${from}`, [site(), ...args]),
   ]);
   return ok(res, {
@@ -98,7 +103,7 @@ async function list(req, res) {
       userId: r.user_id, name: r.name || null, exists: r.here !== null, userStatus: r.user_status || null, centralId: r.central_member_id || null,
       sharesProfile: Number(r.consent_profile) === 1, sharesDocuments: Number(r.consent_documents) === 1, consentAt: utc(r.consent_at),
       lastSyncAt: utc(r.last_sync_at), pending: Number(r.pending || 0), lastStatus: r.last_status || null, error: r.last_error || null,
-      state: ['failed', 'refused', 'conflict'].includes(r.last_status) ? 'failed' : Number(r.pending) ? 'pending' : !Number(r.consent_profile) ? 'notshared' : r.central_member_id ? 'synced' : 'waiting',
+      state: ['failed', 'refused', 'conflict'].includes(r.last_status) ? 'failed' : Number(r.pending) ? 'pending' : r.central_member_id ? (Number(r.consent_profile) ? 'synced' : 'notshared') : 'notsynced',
     })),
   });
 }
@@ -174,7 +179,7 @@ async function sharing(req, res) {
   }
   const m = await members.get(db, id);
   return ok(res, {
-    available: true, profile: Boolean(m && Number(m.consent_profile)), documents: Boolean(m && Number(m.consent_documents)),
+    available: true, documentsAvailable: config.centralSync.sendDocuments, profile: Boolean(m && Number(m.consent_profile)), documents: Boolean(m && Number(m.consent_documents)),
     centralId: m && Number(m.consent_profile) ? m.central_member_id : null, changedAt: utc(m && m.consent_at),
   });
 }

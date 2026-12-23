@@ -10,6 +10,7 @@
  *   gone:     "not found there" is the wished result (removals)
  */
 const fs = require('fs');
+const config = require('../../config/environment');
 const db = require('../../config/database');
 const storage = require('../fileStorageService');
 const watermark = require('../watermarkService');
@@ -19,6 +20,9 @@ const { SECTIONS, DOCUMENTS } = require('./shared');
 class Skip extends Error {}
 
 const MD5 = /^[a-f0-9]{32}$/i;
+/** The stored login hash, only where both sides are set up to share it. */
+const sharedHash = (m) => (config.centralSync.sendPasswords && MD5.test(String(m.auth.auth_password || '')) ? m.auth.auth_password : null);
+const sendsDocuments = (consent) => config.centralSync.sendDocuments && Number(consent.consent_documents) === 1;
 const one = async (sql, params) => (await db.query(sql, params))[0] || null;
 const blank = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
 const base = (name) => String(name || '').split(/[\\/]/).pop();
@@ -63,9 +67,19 @@ function account({ info, auth }) {
 
 const profileStep = async (id, m) => ({ activity: 'PROFILE_UPDATE', method: 'PUT', path: userPath(id, '/profile'), json: await sections(id, m.info) });
 const accountStep = (id, m) => ({ activity: 'ACCOUNT_UPDATE', method: 'PATCH', path: userPath(id, '/account'), json: account(m) });
-/** The stored login hash, so the member signs in with the same password; the password itself is never read. */
 const credentialSteps = (id, m) =>
-  MD5.test(String(m.auth.auth_password || '')) ? [{ activity: 'CREDENTIAL_UPDATE', method: 'PATCH', path: userPath(id, '/credentials'), json: { auth_password: m.auth.auth_password } }] : [];
+  sharedHash(m) ? [{ activity: 'CREDENTIAL_UPDATE', method: 'PATCH', path: userPath(id, '/credentials'), json: { auth_password: sharedHash(m) } }] : [];
+
+/** Which documents this website verified: the states only, never a file, its name or its id. */
+async function verificationStep(id) {
+  const json = {};
+  for (const [table, doc] of Object.entries(DOCUMENTS)) {
+    // eslint-disable-next-line no-await-in-loop
+    const d = await one(`SELECT *, CAST(status AS UNSIGNED) AS verified FROM ${table} WHERE user_ID = ? ORDER BY id DESC LIMIT 1`, [id]); // review_status is an optional column
+    json[doc.verification] = !d ? 'none' : Number(d.verified) === 1 ? 'approved' : d.review_status === 'rejected' ? 'rejected' : 'pending';
+  }
+  return { activity: 'VERIFICATION_UPDATE', method: 'PATCH', path: userPath(id, '/verification'), json };
+}
 const statusStep = (id, active, reason) => ({ activity: 'ACCOUNT_STATUS', method: 'PATCH', path: userPath(id, '/status'), json: { status: active ? 'active' : 'inactive', ...(reason ? { reason } : {}) } });
 const approvalStep = (id) => ({ activity: 'INITIAL_APPROVAL', method: 'PATCH', path: userPath(id, '/initial-approval'), json: { status: 'approved' } });
 
@@ -78,8 +92,8 @@ async function registerStep(id, m, consent) {
     path: '/users/register',
     json: {
       userId: id,
-      consent: { profileSharing: true, documentSharing: Number(consent.consent_documents) === 1, acceptedAt: `${String(consent.consent_at).replace(' ', 'T')}Z` },
-      auth_user: { auth_email: email, auth_phone_no: phone, ...(MD5.test(String(m.auth.auth_password || '')) ? { auth_password: m.auth.auth_password } : {}) },
+      consent: { profileSharing: true, documentSharing: sendsDocuments(consent), acceptedAt: `${String(consent.consent_at).replace(' ', 'T')}Z` },
+      auth_user: { auth_email: email, auth_phone_no: phone, ...(sharedHash(m) ? { auth_password: sharedHash(m) } : {}) },
       ...rest,
       user_info: { ...info, ...contact },
     },
@@ -137,10 +151,11 @@ async function full(id, consent) {
   } else {
     steps.push(await profileStep(id, m), accountStep(id, m), ...credentialSteps(id, m), statusStep(id, m.visible));
   }
+  steps.push(await verificationStep(id));
   if (!m.approved || !m.visible) return steps;
   steps.push(approvalStep(id));
   for (const p of await db.query("SELECT id, user_profile_images AS file FROM user_profile_images WHERE user_ID = ? AND status = 'approved' ORDER BY id", [id])) steps.push(...photoSteps(id, p, m.info, true));
-  if (Number(consent.consent_documents) === 1) {
+  if (sendsDocuments(consent)) {
     for (const table of Object.keys(DOCUMENTS)) {
       // eslint-disable-next-line no-await-in-loop
       const d = await one(`SELECT id, ID_image, CAST(status AS UNSIGNED) AS status FROM ${table} WHERE user_ID = ? ORDER BY id DESC LIMIT 1`, [id]);
@@ -169,11 +184,12 @@ async function plan(e, c) {
     if (!known) throw new Skip('the member is not on ChoiceMarriage');
     if (e.event_type === 'DELETE_REQUEST_ACCEPTED') return steps({ activity: 'USER_DELETE', method: 'DELETE', path: userPath(id), gone: true });
     if (e.event_type === 'PHOTO_REMOVED') return steps({ activity: 'PHOTO_DELETE', method: 'DELETE', path: userPath(id, `/photos/${encodeURIComponent(e.source_id)}`), recordId: e.source_id, gone: true });
+    if (!config.centralSync.sendDocuments) return steps({ ...(await verificationStep(id)), gone: true });
     const doc = DOCUMENTS[rejectedTable];
     const now = await one(`SELECT CAST(status AS UNSIGNED) AS status FROM ${rejectedTable} WHERE id = ? AND user_ID = ? LIMIT 1`, [e.source_id, id]);
     if (now && Number(now.status) === 1) throw new Skip('the document is verified again');
     const reason = e.snapshot ? JSON.parse(e.snapshot).reason : null;
-    return steps({ activity: doc.approval, method: 'PATCH', path: userPath(id, `/${doc.path}/approval`), recordId: e.source_id, json: { documentId: String(e.source_id), status: 'rejected', ...(reason ? { reason } : {}) }, gone: true });
+    return steps({ activity: doc.approval, method: 'PATCH', path: userPath(id, `/${doc.path}/approval`), recordId: e.source_id, json: { documentId: String(e.source_id), status: 'rejected', ...(reason ? { reason } : {}) }, gone: true }, { ...(await verificationStep(id)), gone: true });
   }
   if (!agreed) {
     if (known && ['CONSENT_UPDATED', 'MEMBER_SYNC', 'MEMBER_STATUS_CHANGED'].includes(e.event_type)) return steps({ ...statusStep(id, false, 'The member no longer shares the profile'), gone: true });
@@ -199,7 +215,7 @@ async function plan(e, c) {
       return steps(accountStep(id, m));
     case 'PASSWORD_UPDATED': {
       const s = credentialSteps(id, m);
-      if (!s.length) throw new Skip('the password hash of this website cannot be used on ChoiceMarriage');
+      if (!s.length) throw new Skip('passwords are not shared with ChoiceMarriage');
       return steps(...s);
     }
     case 'PHOTO_APPROVED': {
@@ -210,10 +226,10 @@ async function plan(e, c) {
     default: {
       const table = documentOf(e.event_type, 'approved');
       if (!table) throw new Skip('this kind of record is not part of the integration');
-      if (Number(c.consent_documents) !== 1) throw new Skip('the member has not agreed to share documents');
+      if (!sendsDocuments(c)) return steps(await verificationStep(id));
       const d = await one(`SELECT id, ID_image, CAST(status AS UNSIGNED) AS status FROM ${table} WHERE id = ? AND user_ID = ? LIMIT 1`, [e.source_id, id]);
       if (!d || Number(d.status) !== 1) throw new Skip('the document is no longer verified');
-      return steps(...documentSteps(id, table, d, c));
+      return steps(...documentSteps(id, table, d, c), await verificationStep(id));
     }
   }
 }

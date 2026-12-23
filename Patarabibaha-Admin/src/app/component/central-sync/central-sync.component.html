@@ -41,14 +41,15 @@
           <option value="">All</option>
           <ng-container *ngIf="tab === 'members'; else eventStates">
             <option value="synced">Synchronized</option>
-            <option value="pending">Waiting</option>
-            <option value="failed">Problem</option>
+            <option value="pending">Pending</option>
+            <option value="failed">Failed</option>
+            <option value="notsynced">Not synchronized</option>
             <option value="notshared">Sharing off</option>
           </ng-container>
           <ng-template #eventStates>
             <option value="sent">Synchronized</option>
-            <option value="pending">Waiting</option>
-            <option value="failed">Problem</option>
+            <option value="pending">Pending</option>
+            <option value="failed">Failed</option>
             <option value="skipped">Nothing sent</option>
           </ng-template>
         </select>
@@ -64,7 +65,7 @@
     <div class="ap-state" *ngIf="!loading && !loadError && !rows.length">
       <span class="ap-state__icon"><i class="fa-solid fa-inbox"></i></span>
       <h3>Nothing found</h3>
-      <p>{{ tab === 'members' ? 'Members appear here after they agree to be shown on ChoiceMarriage: when they register, or under Account → ChoiceMarriage.' : 'Changes of sharing members appear here.' }}</p>
+      <p>{{ tab === 'members' ? 'No member matches this search.' : 'Changes of sharing members appear here.' }}</p>
     </div>
 
     <!-- Members -->
@@ -81,11 +82,11 @@
             <td data-label="Shared">{{ !r.sharesProfile ? 'No' : r.sharesDocuments ? 'Profile and documents' : 'Profile' }}</td>
             <td data-label="Sync"><span class="ap-badge" [ngClass]="badge(r.state)">{{ memberState(r.state) }}</span></td>
             <td data-label="Last sync">{{ r.lastSyncAt ? (r.lastSyncAt | date: 'd MMM y, h:mm a') : 'Never' }}</td>
-            <td data-label="Details" class="col-reason"><span class="cs-detail">{{ r.error || (r.pending ? r.pending + ' waiting' : r.userStatus !== 'Approved' ? 'Not approved here yet' : '—') }}</span></td>
+            <td data-label="Details" class="col-reason"><span class="cs-detail">{{ r.error || (r.pending ? r.pending + ' waiting' : !r.sharesProfile && !r.centralId ? 'The member has not agreed to appear on ChoiceMarriage' : r.userStatus !== 'Approved' ? 'Not approved here yet' : '—') }}</span></td>
             <td data-label="Action" class="col-actions">
               <div class="ap-actions">
                 <button type="button" class="ap-btn ap-btn--sm ap-btn--ghost" (click)="showProblems(r)">History</button>
-                <button type="button" class="ap-btn ap-btn--sm ap-btn--primary" *ngIf="r.sharesProfile && overview?.ready" (click)="syncMember(r)" [disabled]="!!busy">{{ busy === 'm' + r.userId ? 'Sending…' : 'Send again' }}</button>
+                <button type="button" class="ap-btn ap-btn--sm ap-btn--primary" *ngIf="r.sharesProfile && overview?.ready" (click)="syncMember(r)" [disabled]="!!busy">{{ busy === 'm' + r.userId ? 'Sending…' : r.state === 'failed' ? 'Retry' : r.centralId ? 'Send again' : 'Send' }}</button>
               </div>
             </td>
           </tr>

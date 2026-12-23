@@ -36,11 +36,14 @@ const SECTIONS = {
   user_partnerpreference: { key: 'user_ID', columns: ['json_data'], notEmpty: ['json_data'] },
 };
 
-/** Documents: sent only with the member's separate consent, and only once this website verified them. */
+/**
+ * Documents. Normally only their verification status is sent (`verification` = its field name). The files
+ * themselves need CENTRAL_SYNC_SEND_DOCUMENTS, the member's separate consent and this website's verification.
+ */
 const DOCUMENTS = {
-  use_id_upload: { kind: 'idProof', folder: 'idproof', path: 'id-proof', upload: 'ID_PROOF_UPLOAD', approval: 'ID_PROOF_APPROVAL', approved: 'ID_PROOF_APPROVED', rejected: 'ID_PROOF_REJECTED' },
-  use_payment_slip_upload: { kind: 'paymentSlip', folder: 'paymentslip', path: 'salary-slip', upload: 'SALARY_SLIP_UPLOAD', approval: 'SALARY_SLIP_APPROVAL', approved: 'SALARY_SLIP_APPROVED', rejected: 'SALARY_SLIP_REJECTED' },
-  use_horoscope_upload: { kind: 'horoscope', folder: 'horoscope', path: 'horoscope', upload: 'HOROSCOPE_UPLOAD', approval: 'HOROSCOPE_APPROVAL', approved: 'HOROSCOPE_APPROVED', rejected: 'HOROSCOPE_REJECTED' },
+  use_id_upload: { kind: 'idProof', verification: 'idProof', folder: 'idproof', path: 'id-proof', upload: 'ID_PROOF_UPLOAD', approval: 'ID_PROOF_APPROVAL', approved: 'ID_PROOF_APPROVED', rejected: 'ID_PROOF_REJECTED' },
+  use_payment_slip_upload: { kind: 'paymentSlip', verification: 'salarySlip', folder: 'paymentslip', path: 'salary-slip', upload: 'SALARY_SLIP_UPLOAD', approval: 'SALARY_SLIP_APPROVAL', approved: 'SALARY_SLIP_APPROVED', rejected: 'SALARY_SLIP_REJECTED' },
+  use_horoscope_upload: { kind: 'horoscope', verification: 'horoscope', folder: 'horoscope', path: 'horoscope', upload: 'HOROSCOPE_UPLOAD', approval: 'HOROSCOPE_APPROVAL', approved: 'HOROSCOPE_APPROVED', rejected: 'HOROSCOPE_REJECTED' },
 };
 
 module.exports = { SECTIONS, DOCUMENTS };

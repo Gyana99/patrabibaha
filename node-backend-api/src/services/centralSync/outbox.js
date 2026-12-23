@@ -56,6 +56,7 @@ async function record(handle, { type, userId, sourceTable = null, sourceId = nul
     if (!active() || !EVENTS[type] || !userId) return null;
     if (!(await tableExists())) return null;
     if (integration()) {
+      if (type === 'PASSWORD_UPDATED' && !cfg().sendPasswords) return null;
       if (NOT_IN_INTEGRATION.has(type) || !(await members.installed())) return null;
       // nothing about a member who neither agreed nor is on ChoiceMarriage
       const m = await members.get(handle, userId);

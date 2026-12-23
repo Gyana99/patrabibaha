@@ -573,6 +573,8 @@ function publicView({ settings: s, meta }) {
     storageUrl: config.uploads.publicUrl,
     // the registration form then asks whether the profile may appear on ChoiceMarriage; no address, no key
     centralSharing: config.centralSync.enabled && config.centralSync.protocol === 'integration',
+    /** Ask for the second agreement (raw documents) only where they are really sent. */
+    centralDocuments: config.centralSync.enabled && config.centralSync.protocol === 'integration' && config.centralSync.sendDocuments,
   };
 }
 

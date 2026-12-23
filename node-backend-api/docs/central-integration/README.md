@@ -57,16 +57,22 @@ Nothing is sent without the member's consent. The registration form asks with a 
 | Admin approves the member | Approved and visible |
 | Profile, family, location, education, occupation, horoscope details, partner preferences | Updated |
 | Gender, e-mail, mobile or WhatsApp change accepted | Updated |
-| Password changed | The stored hash is updated. The password itself is never sent |
+| Password set or changed | Nothing. The member uses **Forgot password** on ChoiceMarriage once |
 | Photo approved | Photo added, without this website's watermark |
 | Photo rejected or deleted | Photo removed |
-| ID proof, salary slip or horoscope verified | Sent, only with the second consent |
-| Verified document replaced or no longer verified | No longer verified |
+| ID proof, salary slip or horoscope verified, rejected or replaced | Only the status: none, pending, approved or rejected. Never the file |
 | Member unpublished, suspended or published again | Hidden or shown |
 | Consent withdrawn | Hidden |
 | Delete request approved, or member deleted | Closed and hidden for good |
 
-Pending and rejected photos and documents are never sent. Success stories are not part of the integration.
+Pending and rejected photos are never sent. Success stories are not part of the integration.
+
+Two settings, off by default, send more. Both sides must switch them on, and the privacy policy must say so:
+
+| Here | On ChoiceMarriage | Effect |
+|---|---|---|
+| `CENTRAL_SYNC_SEND_DOCUMENTS=true` | `INTEGRATION_ACCEPT_DOCUMENTS=true` | The forms ask for a second consent; verified files of members who give it are sent |
+| `CENTRAL_SYNC_SEND_PASSWORDS=true` | `INTEGRATION_ACCEPT_PASSWORDS=true` | The stored password hash is sent, never the password |
 
 ## Put it online (cPanel)
 
@@ -119,7 +125,7 @@ No code changes on either side. Each website has its own database, so its admins
 
 ## Solve problems
 
-**Settings → Central Synchronization** shows members, the queue and the reason of each problem. **Requests** lists the single steps of a change.
+**Settings → Central Synchronization** shows all members with their state (Not synchronized, Pending, Synchronized, Failed, Sharing off), the last synchronization, the queue and the reason of each problem, with a **Retry** button. **Requests** lists the single steps of a change.
 
 | Message | What to do |
 |---|---|
@@ -136,14 +142,14 @@ No code changes on either side. Each website has its own database, so its admins
 
 | Test | Result on 23 December 2026 |
 |---|---|
-| `tests/integration/central-integration.test.js`: this API and the real ChoiceMarriage API as two processes with two databases | 17 of 17 |
+| `tests/integration/central-integration.test.js`: this API and the real ChoiceMarriage API as two processes with two databases | 19 of 19 |
 | All other backend tests, including the older sync | 428 of 428 |
-| ChoiceMarriage backend tests | 510 of 510 |
+| ChoiceMarriage backend tests | 515 of 515 |
 | Production builds of the admin panel and the member website | Both succeed; neither contains the address of the integration API or a key |
 | `central-sharing.component.spec.ts` | 3 of 3 |
 | Admin page and registration form in a browser, desktop and phone width | Shown correctly |
 
-The end-to-end test covers registration, approval, updates by member and admin, photos, documents, consent, activation, deletion, duplicates, a conflict with retry, a wrong key, access to another website's member, and ChoiceMarriage being switched off for a while.
+The end-to-end test covers registration, approval, updates by member and admin, photos, document status, raw documents and password hashes when switched on, consent, activation, deletion, duplicates, a conflict with retry, a wrong key, access to another website's member, and ChoiceMarriage being switched off for a while.
 
 **Not tested:** cPanel and Passenger, real SSL, a real MySQL 8 server, large numbers of members, and the sharing page in a signed-in browser session (its form was tested as a component).
 
@@ -152,6 +158,6 @@ node scripts/create-sync-test-db.js YOUR_LOCAL_DATABASE
 npx jest --runInBand tests/integration/central-integration.test.js
 ```
 
-The script copies the table structure and lookup rows, no members, to `choicemarriage_child_sync_test`. The test also needs the code of the `choicemarriage` repository (`CENTRAL_BACKEND_PATH`) and its test database `choicemarriage_integration_test`. Without the code, the test is skipped.
+The script copies the table structure and lookup rows, no members, to `choicemarriage_child_sync_test`. The test also needs the code of the `choicemarriage` repository, expected in `../../choicemarriage` next to this one (or set `CENTRAL_BACKEND_PATH`) and its test database `choicemarriage_integration_test`. Without the code, the test is skipped.
 
 `npx ng test` in the member website does not run as a whole: `shared-data-service.service.spec.ts` imports a class that no longer exists. This was so before.

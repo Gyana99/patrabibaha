@@ -280,9 +280,9 @@ async function runOnce(stopping = () => false) {
   }
 }
 
-/** Does the address answer and accept the key? Reads nothing but the own (sync) list. */
+/** Does the address answer and accept the key? */
 async function test() {
-  const r = await request('GET', '/users?limit=1');
+  const r = await request('GET', '/health');
   return r.ok ? { ok: true, message: 'ChoiceMarriage answers and accepts the key.' } : { ok: false, message: r.message || r.code };
 }
 

@@ -149,6 +149,10 @@ const config = {
     siteId: str('CENTRAL_SYNC_SITE_ID', '').trim(),
     apiBaseUrl: str('CENTRAL_API_BASE_URL', '').trim().replace(/\/*$/, '/'),
     apiKey: str('CENTRAL_API_KEY', ''),
+    /** Raw ID proofs, salary slips and horoscope files (with the member's second consent). Off: only their verification status is sent. */
+    sendDocuments: bool('CENTRAL_SYNC_SEND_DOCUMENTS', false),
+    /** Stored password hashes. Off: the member sets a password on ChoiceMarriage through "Forgot password". */
+    sendPasswords: bool('CENTRAL_SYNC_SEND_PASSWORDS', false),
     timeoutMs: Math.max(2000, int('CENTRAL_SYNC_TIMEOUT_MS', 30000)),
     maxRetries: Math.max(1, int('CENTRAL_SYNC_MAX_RETRIES', 5)),
     pollSeconds: Math.max(5, int('CENTRAL_SYNC_POLL_SECONDS', 30)),
@@ -159,6 +163,8 @@ const config = {
 
 
   cors: {
+    /** Development convenience: accept any http://localhost:<port> origin. Never in production. */
+    allowLocalhost: nodeEnv !== 'production' && bool('CORS_ALLOW_LOCALHOST', true),
     /** Lumen CorsMiddleware allow-list; other origins received "*" (no credentials). */
     origins: list('CORS_ORIGINS', [
       'http://localhost:4200',

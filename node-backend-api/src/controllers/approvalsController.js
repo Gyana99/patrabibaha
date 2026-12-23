@@ -24,6 +24,8 @@
  * Reject is new: one transaction, the row locked, refused when it is no longer pending, audited.
  */
 const db = require('../config/database');
+const centralOutbox = require('../services/centralSync/outbox');
+const { DOCUMENTS } = require('../services/centralSync/shared');
 const { send } = require('../utils/response');
 const { opt } = require('../helpers/input');
 const { columnsExist } = require('../helpers/optionalColumns');
@@ -307,6 +309,7 @@ async function reject(req, res) {
       await tx.query(`UPDATE ${kind.table} SET status = 'reject', user_profile_images_for_approval = 0${review} WHERE id = ?`, [...reviewParams, id]);
     } else if (kind.group === 'doc') {
       await tx.query(`UPDATE ${kind.table} SET status = 0${review} WHERE id = ?`, [...reviewParams, id]);
+      await centralOutbox.record(tx, { type: DOCUMENTS[kind.table].rejected, userId: r.user_id, sourceTable: kind.table, sourceId: id, req });
     } else {
       // closed without applying the value: the member's current value stays as it is
       await tx.query(`UPDATE ${kind.table} SET change_states = 1${review} WHERE id = ?`, [...reviewParams, id]);

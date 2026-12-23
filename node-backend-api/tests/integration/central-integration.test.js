@@ -31,7 +31,7 @@ const { createApp } = require('../../src/app');
 const outbox = require('../../src/services/centralSync/outbox');
 const worker = require('../../src/services/centralSync/worker');
 
-const CENTRAL_PATH = process.env.CENTRAL_BACKEND_PATH || path.resolve(__dirname, '../../../../../choicemarriage/backend/node-backend-api');
+const CENTRAL_PATH = process.env.CENTRAL_BACKEND_PATH || path.resolve(__dirname, '../../../../choicemarriage/backend/node-backend-api');
 const CENTRAL_DB = process.env.CENTRAL_TEST_DB || 'choicemarriage_integration_test';
 const available = fs.existsSync(path.join(CENTRAL_PATH, 'src/routes/integration.js'));
 if (!available) console.warn(`ChoiceMarriage backend not found at ${CENTRAL_PATH}: end-to-end tests skipped`); // eslint-disable-line no-console
@@ -116,7 +116,7 @@ async function startCentral() {
     stdio: 'ignore',
     env: {
       ...process.env, DOTENV_PATH: path.join(uploads, 'none'), NODE_ENV: 'test', PORT: String(port), HOST: '127.0.0.1', DB_DATABASE: CENTRAL_DB, UPLOAD_PATH: uploads, APP_URL: base, CRON_ENABLED: 'false',
-      INTEGRATION_API_ENABLED: 'true', INTEGRATION_REQUIRE_HTTPS: 'false', INTEGRATION_RATE_PER_MINUTE: '5000', INTEGRATION_FAILED_AUTH_PER_MINUTE: '1000', CENTRAL_SYNC_ENABLED: 'false', MAIL_DRIVER: 'log', LOG_TO_FILE: 'false',
+      INTEGRATION_API_ENABLED: 'true', INTEGRATION_REQUIRE_HTTPS: 'false', INTEGRATION_ACCEPT_DOCUMENTS: 'true', INTEGRATION_ACCEPT_PASSWORDS: 'true', INTEGRATION_RATE_PER_MINUTE: '5000', INTEGRATION_FAILED_AUTH_PER_MINUTE: '1000', CENTRAL_SYNC_ENABLED: 'false', MAIL_DRIVER: 'log', LOG_TO_FILE: 'false',
     },
   });
   for (let i = 0; i < 100; i += 1) {
@@ -158,7 +158,7 @@ suite('this website and ChoiceMarriage', () => {
       prefixAdded = true;
     }
     outbox.resetCache();
-    Object.assign(config.centralSync, { enabled: true, protocol: 'integration', receiverEnabled: false, apiBaseUrl: base, timeoutMs: 15000, maxRetries: 3 });
+    Object.assign(config.centralSync, { enabled: true, protocol: 'integration', receiverEnabled: false, apiBaseUrl: base, timeoutMs: 15000, maxRetries: 3, sendDocuments: true, sendPasswords: true });
     useSite('a');
   }, 60000);
 
@@ -296,8 +296,44 @@ suite('this website and ChoiceMarriage', () => {
     const d = await document('/idProofUplode', 'use_id_upload', n.id, 55);
     await call('/admin/reviewDocument', { kind: 'idProof', docId: d.id, action: 'approve' });
     await flush();
-    expect(await last(n.id)).toMatchObject({ event_type: 'ID_PROOF_APPROVED', status: 'skipped' });
+    expect(await last(n.id)).toMatchObject({ event_type: 'ID_PROOF_APPROVED', status: 'sent' }); // the status only
     expect(await central.query('SELECT * FROM use_id_upload WHERE user_ID = ?', [(await there(n.id)).user_id])).toEqual([]);
+  });
+
+  test('by default neither files nor passwords leave this website: only the verification status', async () => {
+    Object.assign(config.centralSync, { sendDocuments: false, sendPasswords: false });
+    try {
+      const m = await approved('Default');
+      const c = await there(m.id);
+      const states = async () => { const x = (await there(m.id)).map; return [x.id_proof_status, x.salary_slip_status, x.horoscope_status]; };
+      expect(await states()).toEqual(['none', 'none', 'none']);
+      expect((await row(central, 'SELECT auth_password AS p FROM auth_user WHERE auth_ID = ?', [c.user_id])).p).not.toBe(php.md5('secret-1'));
+      const id = await document('/idProofUplode', 'use_id_upload', m.id, 61);
+      const slip = await document('/paymentSlipUplode', 'use_payment_slip_upload', m.id, 62);
+      const horo = await document('/horoscopeUplode', 'use_horoscope_upload', m.id, 63);
+      expect(await call('/admin/reviewDocument', { kind: 'idProof', docId: id.id, action: 'approve' })).toMatchObject({ success: true });
+      expect(await call('/admin/reviewDocument', { kind: 'horoscope', docId: horo.id, action: 'approve' })).toMatchObject({ success: true });
+      await flush();
+      expect(await states()).toEqual(['approved', 'pending', 'approved']);
+      // rejecting a request that was still waiting is an event too
+      expect(await call('/admin/approvals/reject', { kind: 'sal', id: slip.id, reason: 'not readable' })).toMatchObject({ success: true });
+      await flush();
+      expect((await states())[1]).toBe('rejected');
+      expect(await last(m.id)).toMatchObject({ event_type: 'SALARY_SLIP_REJECTED', status: 'sent' });
+      for (const t of ['use_id_upload', 'use_payment_slip_upload', 'use_horoscope_upload']) expect(await central.query(`SELECT 1 FROM ${t} WHERE user_ID = ?`, [c.user_id])).toEqual([]);
+      const n = (await events(m.id)).length;
+      await call('/passwordresetbyadmin', { user_id: m.id, pass: 'secret-3' });
+      expect(await events(m.id)).toHaveLength(n);
+      expect(await call('/member/centralSharing', {}, memberToken(m.id))).toMatchObject({ documentsAvailable: false });
+    } finally {
+      Object.assign(config.centralSync, { sendDocuments: true, sendPasswords: true });
+    }
+  });
+
+  test('the admin list also shows members who are not synchronized', async () => {
+    const m = await register('Never', { central_consent: false });
+    for (const state of ['', 'notsynced']) expect(await call('/admin/centralSync/members', { search: m.id, state })).toMatchObject({ total: 1, rows: [{ userId: m.id, state: 'notsynced', centralId: null, sharesProfile: false }] });
+    for (const state of ['synced', 'pending', 'failed']) expect(await call('/admin/centralSync/members', { search: m.id, state })).toMatchObject({ total: 0 });
   });
 
   test('unpublish, publish, consent withdrawn and given again', async () => {

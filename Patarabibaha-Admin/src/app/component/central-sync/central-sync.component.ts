@@ -228,11 +228,11 @@ export class CentralSyncComponent implements OnInit, OnDestroy {
   }
 
   memberState(s: string): string {
-    return ({ synced: 'Synchronized', pending: 'Waiting', waiting: 'Not sent yet', failed: 'Problem', notshared: 'Sharing off' } as Record<string, string>)[s] || s;
+    return ({ synced: 'Synchronized', pending: 'Pending', notsynced: 'Not synchronized', failed: 'Failed', notshared: 'Sharing off' } as Record<string, string>)[s] || s;
   }
 
   eventState(s: string): string {
-    return ({ sent: 'Synchronized', pending: 'Waiting', failed: 'Failed', refused: 'Refused', conflict: 'Conflict', skipped: 'Nothing sent' } as Record<string, string>)[s] || s;
+    return ({ sent: 'Synchronized', pending: 'Pending', failed: 'Failed', refused: 'Refused', conflict: 'Conflict', skipped: 'Nothing sent' } as Record<string, string>)[s] || s;
   }
 
   badge(s: string): string {

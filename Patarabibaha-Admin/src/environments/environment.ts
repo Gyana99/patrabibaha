@@ -4,15 +4,15 @@
 
 export const environment = {
   production: false,
-  fontendUrl: 'http://localhost:52502/',
+  fontendUrl: 'http://localhost:52503/', // 52502 is the ChoiceMarriage admin
 
   // baseApiURL: 'https://choicemarriage.com/backend-api/public/',
   // filePath:"https://choicemarriage.com/",
   // application_url: "https://admin.choicemarriage.com/"
-  baseApiURL: 'http://localhost:3000/',
+  baseApiURL: 'http://localhost:3001/',
   // files through the Node API (as in production), so ID proofs / payment slips / horoscopes need a sign-in
-  filePath: 'http://localhost:3000/',
-  application_url: 'http://localhost:4200/'
+  filePath: 'http://localhost:3001/',
+  application_url: 'http://localhost:50218/'
 };
 
 /*
