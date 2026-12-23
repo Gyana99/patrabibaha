@@ -455,6 +455,10 @@
         {
           "routerLink": "/website-branding",
           "text": "Website Branding"
+        },
+        {
+          "routerLink": "/central-sync",
+          "text": "Central Synchronization"
         }
       ]
     },

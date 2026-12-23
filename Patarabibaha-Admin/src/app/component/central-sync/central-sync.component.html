@@ -1,0 +1,135 @@
+<div class="ap">
+  <header class="ap-head">
+    <div class="ap-head__text">
+      <span class="ap-eyebrow"><i class="fa-solid fa-cloud-arrow-up"></i> Settings</span>
+      <h1>Central Synchronization</h1>
+      <p>Members who agreed to appear on ChoiceMarriage<ng-container *ngIf="overview?.website"> – sent from <b>{{ overview?.website }}</b></ng-container>. Plans and payments stay on this website.</p>
+    </div>
+    <div class="cs-row">
+      <button type="button" class="ap-btn ap-btn--ghost" (click)="refresh()" [disabled]="loading"><i class="fa-solid fa-rotate-right" [class.fa-spin]="loading"></i><span>Refresh</span></button>
+      <ng-container *ngIf="overview?.canManage && overview?.ready">
+        <button type="button" class="ap-btn ap-btn--ghost" (click)="test()" [disabled]="!!busy"><i class="fa-solid fa-plug" [class.fa-beat]="busy === 'test'"></i><span>Test connection</span></button>
+        <button type="button" class="ap-btn ap-btn--primary" (click)="syncAll()" [disabled]="!!busy"><i class="fa-solid fa-cloud-arrow-up"></i><span>{{ busy === 'all' ? 'Queueing…' : 'Send all' }}</span></button>
+      </ng-container>
+    </div>
+  </header>
+
+  <ng-container *ngIf="overview as o">
+    <div class="ap-note" *ngIf="!o.enabled && o.installed"><i class="fa-solid fa-circle-info"></i> The synchronization is switched off on this server (<code>CENTRAL_SYNC_ENABLED</code>). Nothing is sent.</div>
+    <div class="ap-note" *ngIf="(o.enabled || !o.installed) && !o.ready"><i class="fa-solid fa-triangle-exclamation"></i> {{ o.problems.join(' ') }}</div>
+    <div class="ap-note" *ngIf="o.paused" role="status"><i class="fa-solid fa-clock"></i> Waiting for ChoiceMarriage: {{ o.paused }} Registration and approval work as usual; everything is sent once the connection is back.</div>
+
+    <section class="cs-cards" aria-label="Overview">
+      <button type="button" class="ap-card cs-card" (click)="setTab('members', 'synced')"><small>On ChoiceMarriage</small><b>{{ o.members.connected | number }}</b><span>of {{ o.members.sharing | number }} who agreed</span></button>
+      <button type="button" class="ap-card cs-card" (click)="setTab('events', 'pending')"><small>Waiting</small><b>{{ o.counts.pending | number }}</b><span>changes in the queue</span></button>
+      <button type="button" class="ap-card cs-card" [class.is-bad]="failedCount" (click)="setTab('events', 'failed')"><small>Problems</small><b>{{ failedCount | number }}</b><span>need your attention</span></button>
+      <div class="ap-card cs-card"><small>Last successful sync</small><b class="cs-date">{{ o.lastSuccessAt ? (o.lastSuccessAt | date: 'd MMM y, h:mm a') : 'Never' }}</b><span>Website code: {{ o.siteId || 'not set' }}</span></div>
+    </section>
+  </ng-container>
+
+  <section class="ap-card">
+    <div class="ap-toolbar">
+      <nav class="ap-tabs" aria-label="Central synchronization">
+        <button type="button" *ngFor="let t of tabs" [class.active]="tab === t.key" [attr.aria-pressed]="tab === t.key" (click)="setTab(t.key)">{{ t.label }}</button>
+      </nav>
+      <div class="ap-filters">
+        <label class="ap-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="search" [ngModel]="search" (ngModelChange)="onSearch($event)" maxlength="100" [placeholder]="tab === 'members' ? 'Search ID or name' : 'Exact member ID'" [attr.aria-label]="tab === 'members' ? 'Search ID or name' : 'Exact member ID'" />
+        </label>
+        <select class="cs-select" [(ngModel)]="state" (change)="reload()" aria-label="Status">
+          <option value="">All</option>
+          <ng-container *ngIf="tab === 'members'; else eventStates">
+            <option value="synced">Synchronized</option>
+            <option value="pending">Waiting</option>
+            <option value="failed">Problem</option>
+            <option value="notshared">Sharing off</option>
+          </ng-container>
+          <ng-template #eventStates>
+            <option value="sent">Synchronized</option>
+            <option value="pending">Waiting</option>
+            <option value="failed">Problem</option>
+            <option value="skipped">Nothing sent</option>
+          </ng-template>
+        </select>
+      </div>
+    </div>
+
+    <div class="ap-state ap-state--error" *ngIf="!loading && loadError" role="alert">
+      <span class="ap-state__icon"><i class="fa-solid fa-triangle-exclamation"></i></span>
+      <h3>Could not load the data</h3>
+      <p>{{ loadError }}</p>
+      <button type="button" class="ap-btn ap-btn--primary" (click)="load()">Try again</button>
+    </div>
+    <div class="ap-state" *ngIf="!loading && !loadError && !rows.length">
+      <span class="ap-state__icon"><i class="fa-solid fa-inbox"></i></span>
+      <h3>Nothing found</h3>
+      <p>{{ tab === 'members' ? 'Members appear here after they agree to be shown on ChoiceMarriage: when they register, or under Account → ChoiceMarriage.' : 'Changes of sharing members appear here.' }}</p>
+    </div>
+
+    <!-- Members -->
+    <div class="ap-table-wrap" *ngIf="tab === 'members' && rows.length && !loadError" [attr.aria-busy]="loading">
+      <table class="ap-table">
+        <thead><tr><th>Member</th><th>ChoiceMarriage ID</th><th>Shared</th><th>Sync</th><th>Last sync</th><th>Details</th><th class="col-actions">Action</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let r of rows">
+            <td data-label="Member">
+              <span class="ap-member__name" [class.is-missing]="!r.name">{{ r.name || 'Name not available' }}</span><br />
+              <button type="button" class="ap-id" (click)="openMember(r.userId)" title="Open the member profile">{{ r.userId }}</button>
+            </td>
+            <td data-label="ChoiceMarriage ID">{{ r.centralId || '—' }}</td>
+            <td data-label="Shared">{{ !r.sharesProfile ? 'No' : r.sharesDocuments ? 'Profile and documents' : 'Profile' }}</td>
+            <td data-label="Sync"><span class="ap-badge" [ngClass]="badge(r.state)">{{ memberState(r.state) }}</span></td>
+            <td data-label="Last sync">{{ r.lastSyncAt ? (r.lastSyncAt | date: 'd MMM y, h:mm a') : 'Never' }}</td>
+            <td data-label="Details" class="col-reason"><span class="cs-detail">{{ r.error || (r.pending ? r.pending + ' waiting' : r.userStatus !== 'Approved' ? 'Not approved here yet' : '—') }}</span></td>
+            <td data-label="Action" class="col-actions">
+              <div class="ap-actions">
+                <button type="button" class="ap-btn ap-btn--sm ap-btn--ghost" (click)="showProblems(r)">History</button>
+                <button type="button" class="ap-btn ap-btn--sm ap-btn--primary" *ngIf="r.sharesProfile && overview?.ready" (click)="syncMember(r)" [disabled]="!!busy">{{ busy === 'm' + r.userId ? 'Sending…' : 'Send again' }}</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Events -->
+    <div class="ap-table-wrap" *ngIf="tab === 'events' && rows.length && !loadError" [attr.aria-busy]="loading">
+      <table class="ap-table">
+        <thead><tr><th>Date</th><th>Member ID</th><th>Change</th><th>Status</th><th>Tries</th><th>Details</th><th class="col-actions">Action</th></tr></thead>
+        <tbody>
+          <ng-container *ngFor="let r of rows">
+            <tr>
+              <td data-label="Date">{{ utc(r.createdAt) | date: 'd MMM y, h:mm a' }}</td>
+              <td data-label="Member ID">{{ r.memberId }}</td>
+              <td data-label="Change">{{ r.label }}</td>
+              <td data-label="Status"><span class="ap-badge" [ngClass]="badge(r.status)">{{ eventState(r.status) }}</span></td>
+              <td data-label="Tries">{{ r.attempts }}</td>
+              <td data-label="Details" class="col-reason"><span class="cs-detail">{{ r.error || '—' }}</span><small class="ap-muted" *ngIf="r.nextAttemptAt && r.attempts"> Next try {{ utc(r.nextAttemptAt) | date: 'h:mm a' }}</small></td>
+              <td data-label="Action" class="col-actions">
+                <div class="ap-actions">
+                  <button type="button" class="ap-btn ap-btn--sm ap-btn--ghost" (click)="toggleSteps(r)" [attr.aria-expanded]="open === r.id">{{ open === r.id ? 'Hide' : 'Requests' }}</button>
+                  <button type="button" class="ap-btn ap-btn--sm ap-btn--primary" *ngIf="canRetry(r) && overview?.ready" (click)="retry(r)" [disabled]="!!busy">{{ busy === 'e' + r.id ? 'Sending…' : 'Retry' }}</button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="open === r.id" class="cs-steps">
+              <td colspan="7">
+                <span class="ap-muted" *ngIf="!steps">Loading…</span>
+                <span class="ap-muted" *ngIf="steps && !steps.length">No request was sent for this change.</span>
+                <ol *ngIf="steps?.length">
+                  <li *ngFor="let s of steps"><b>{{ words(s.activity) }}</b><ng-container *ngIf="s.recordId"> #{{ s.recordId }}</ng-container>: {{ words(s.result) }}<ng-container *ngIf="s.message"> – {{ s.message }}</ng-container> <small class="ap-muted">({{ utc(s.at) | date: 'd MMM, h:mm:ss a' }})</small></li>
+                </ol>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="ap-foot" *ngIf="!loadError && total > 0">
+      <div class="ap-foot__info">Showing <b>{{ firstShown }}</b>–<b>{{ lastShown }}</b> of <b>{{ total | number }}</b></div>
+      <ngb-pagination *ngIf="total > pageSize" [collectionSize]="total" [pageSize]="pageSize" [page]="page" (pageChange)="onPage($event)" [maxSize]="5" [rotate]="true" [boundaryLinks]="true" size="sm"></ngb-pagination>
+    </footer>
+  </section>
+</div>

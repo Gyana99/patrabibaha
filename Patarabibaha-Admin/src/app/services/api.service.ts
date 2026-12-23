@@ -225,6 +225,11 @@ export class ApiService {
     return this.http.post(this.appservices.getApipath() + 'admin/centralSync/status', { items }, { headers: this.headers });
   }
 
+  /** Central Synchronization page: overview, members, events, history, resync, bulk, test. */
+  public centralSync(action: string, body: any = {}) {
+    return this.http.post(this.appservices.getApipath() + 'admin/centralSync/' + action, body, { headers: this.headers });
+  }
+
   /** Sends failed central sync events again. */
   public centralSyncRetry(id: number) {
     return this.http.post(this.appservices.getApipath() + 'admin/centralSync/retry', { id }, { headers: this.headers });
