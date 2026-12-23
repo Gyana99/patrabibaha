@@ -220,21 +220,6 @@ export class ApiService {
     return this.http.post(this.appservices.getApipath() + 'admin/approvals/detail', { kind, id }, { headers: this.headers });
   }
 
-  /** Central sync state of approval records: { items: { "<table>:<id>": event } } (only events this website recorded). */
-  public centralSyncStatus(items: { table: string; id: string | number }[]) {
-    return this.http.post(this.appservices.getApipath() + 'admin/centralSync/status', { items }, { headers: this.headers });
-  }
-
-  /** Central Synchronization page: overview, members, events, history, resync, bulk, test. */
-  public centralSync(action: string, body: any = {}) {
-    return this.http.post(this.appservices.getApipath() + 'admin/centralSync/' + action, body, { headers: this.headers });
-  }
-
-  /** Sends failed central sync events again. */
-  public centralSyncRetry(id: number) {
-    return this.http.post(this.appservices.getApipath() + 'admin/centralSync/retry', { id }, { headers: this.headers });
-  }
-
   /** Rejects one pending request with a reason (the member may see the reason). */
   public rejectApproval(kind: string, id: number, reason: string) {
     return this.http.post(this.appservices.getApipath() + 'admin/approvals/reject', { kind, id, reason }, { headers: this.headers });

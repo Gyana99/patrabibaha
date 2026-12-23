@@ -23,7 +23,6 @@ import { ExpirememberComponent } from './expiremember/expiremember.component';
 import { SalesreportComponent } from './salesreport/salesreport.component';
 import { WatermarkComponent } from './watermark/watermark.component';
 import { WebsiteBrandingComponent } from './website-branding/website-branding.component';
-import { CentralSyncComponent } from './central-sync/central-sync.component';
 import { UnsavedChangesGuard } from './website-branding/unsaved-changes.guard';
 import { CreateUserComponent } from './create-user/create-user.component';
 import { DesignationComponent } from './designation/designation.component';
@@ -175,12 +174,6 @@ const routes: Routes = [
         canActivate: [AuthGuard],
         canDeactivate: [UnsavedChangesGuard],
         component: WebsiteBrandingComponent
-      },
-      {
-        // Settings → Central Synchronization (this website → ChoiceMarriage)
-        path: 'central-sync',
-        canActivate: [AuthGuard],
-        component: CentralSyncComponent
       },
       {
         path: 'create_user',

@@ -226,10 +226,11 @@
             </td>
 
             <td data-label="Document" *ngIf="cfg.group === 'doc'">
-              <button type="button" class="aq-thumb" *ngIf="!brokenFiles.has(fileUrl(r)); else missingThumb" (click)="view(r)" title="Preview the document">
+              <span class="ap-muted" *ngIf="!r.file; else docThumb">—</span>
+              <ng-template #docThumb><button type="button" class="aq-thumb" *ngIf="!brokenFiles.has(fileUrl(r)); else missingThumb" (click)="view(r)" title="Preview the document">
                 <img *ngIf="!isPdf(r)" [src]="fileUrl(r)" (error)="onFileError(fileUrl(r))" alt="Document" loading="lazy" width="48" height="48" />
                 <span *ngIf="isPdf(r)" class="aq-pdf-icon"><i class="fa-solid fa-file-pdf"></i></span>
-              </button>
+              </button></ng-template>
             </td>
             <ng-template #missingThumb>
               <span class="aq-missing aq-missing--sm" title="The file was not found on the server"><i class="fa-solid fa-file-circle-exclamation"></i>Not found</span>
@@ -253,15 +254,6 @@
             <td data-label="Status">
               <span class="ap-badge" [ngClass]="'is-' + r.status"><i class="fa-solid" [ngClass]="statusIcon(r.status)"></i>{{ statusLabel(r.status) }}</span>
               <small class="ap-reason d-block" *ngIf="r.status === 'rejected' && r.review_note" [title]="r.review_note">{{ r.review_note }}</small>
-              <span class="ap-sync d-flex" *ngIf="syncOf(r) as v">
-                <span class="ap-acc" [ngClass]="'sync-' + v.state" [title]="syncTitle(v)">
-                  <i class="fa-solid" [ngClass]="v.state === 'synchronized' ? 'fa-cloud-arrow-up' : v.state === 'failed' ? 'fa-triangle-exclamation' : 'fa-clock'"></i>
-                  {{ syncLabel(v) }}
-                </span>
-                <button type="button" class="ap-sync-retry" *ngIf="v.state === 'failed'" (click)="retrySync(v)" [disabled]="retryingSync !== null" [title]="'Send to the central platform again. ' + syncTitle(v)">
-                  <i class="fa-solid fa-rotate-right" [class.fa-spin]="retryingSync === v.id"></i> Retry
-                </button>
-              </span>
             </td>
             <td data-label="Action" class="col-actions">
               <div class="ap-actions">

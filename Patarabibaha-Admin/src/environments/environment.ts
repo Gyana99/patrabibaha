@@ -4,7 +4,7 @@
 
 export const environment = {
   production: false,
-  fontendUrl: 'http://localhost:52503/', // 52502 is the ChoiceMarriage admin
+  fontendUrl: 'http://localhost:62634/', // 52502 is the ChoiceMarriage admin
 
   // baseApiURL: 'https://choicemarriage.com/backend-api/public/',
   // filePath:"https://choicemarriage.com/",
