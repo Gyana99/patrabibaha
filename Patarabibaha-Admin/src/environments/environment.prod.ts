@@ -15,6 +15,7 @@
 //   application_url:"https://patarabibaha.com/"
 // };
 
+// Gopalabibaha (gopalabibaha.choicemarriage.com): make this one active to build that website.
 export const environment = {
   production: true,
   fontendUrl:"https://admin.gopalabibaha.choicemarriage.com/",
@@ -22,3 +23,12 @@ export const environment = {
   filePath:"https://gopalabibaha.choicemarriage.com/node-api/",   // + "storage/..." → served by the Node API
   application_url:"https://gopalabibaha.choicemarriage.com/"
 };
+
+// PataraBibaha (patarabibaha.com):
+// export const environment = {
+//   production: true,
+//   fontendUrl:"https://admin.patarabibaha.com/",
+//   baseApiURL:'https://patarabibaha.com/node-api/',
+//   filePath:"https://patarabibaha.com/node-api/",   // + "storage/..." → served by the Node API
+//   application_url:"https://patarabibaha.com/"
+// };
