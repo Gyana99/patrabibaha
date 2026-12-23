@@ -66,7 +66,7 @@ function body(req) {
 
 async function publicBranding(req, res) {
   const data = await branding.load();
-  const etag = `W/"branding-${data.meta.version}"`;
+  const etag = `W/"branding-${data.meta.version}${config.centralSync.enabled ? '-c' : ''}"`;
   res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   res.set('ETag', etag);
   if (req.headers['if-none-match'] === etag) return res.status(304).end();

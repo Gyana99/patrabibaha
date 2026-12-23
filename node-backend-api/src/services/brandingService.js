@@ -571,6 +571,8 @@ function publicView({ settings: s, meta }) {
     seo: s.seo,
     social: s.social,
     storageUrl: config.uploads.publicUrl,
+    // the registration form then asks whether the profile may appear on ChoiceMarriage; no address, no key
+    centralSharing: config.centralSync.enabled && config.centralSync.protocol === 'integration',
   };
 }
 

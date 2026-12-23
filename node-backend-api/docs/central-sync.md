@@ -1,5 +1,7 @@
 # Central ChoiceMarriage synchronization (website-independent)
 
+> **For new websites use [central-integration/README.md](central-integration/README.md).** This file describes the older protocol, which is active only with `CENTRAL_SYNC_PROTOCOL=events`.
+
 Status: built and tested on test databases only. **Nothing is deployed, and no migration has been applied to `choicemarriage_migrated` or any live database.**
 
 ## 1. Analysis (what existed)

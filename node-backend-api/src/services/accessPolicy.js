@@ -41,6 +41,7 @@ const DANGEROUS_SQL = [
 ];
 
 function adminOnly(table) {
+  if (String(table).toLowerCase().startsWith('central_sync_')) return true;
   return config.security.adminOnlyTables.map((t) => t.toLowerCase()).includes(String(table).toLowerCase());
 }
 
@@ -74,6 +75,8 @@ const MEMBER_UPDATE_COLUMNS = { chat_messages: new Set(['is_read']) };
 function canWriteTable(req, table, { op, data } = {}) {
   const t = String(table).toLowerCase();
   if (t === 'admin') return isSuperAdmin(req);
+  // consent, mapping, queue and history of the ChoiceMarriage sync: only through their own endpoints
+  if (t.startsWith('central_sync_')) return false;
   if (!canAccessTable(req, table)) return false;
   if (isAdmin(req)) return true;
   if (MEMBER_READ_ONLY_TABLES.has(t)) return false;

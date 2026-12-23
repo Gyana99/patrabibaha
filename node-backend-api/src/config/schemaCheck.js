@@ -41,6 +41,20 @@ const REQUIRED = [
     feature: 'copying new registrations to the other site (MEMBER_SYNC_ENABLED)',
     only: () => require('./environment').memberSync.enabled,
   },
+  {
+    table: 'central_sync_outbox',
+    column: null,
+    migration: 'database/migrations/20261223_central_sync_outbox.sql',
+    feature: 'the ChoiceMarriage synchronization (CENTRAL_SYNC_ENABLED)',
+    only: () => require('./environment').centralSync.enabled,
+  },
+  {
+    table: 'central_sync_member',
+    column: 'consent_profile',
+    migration: 'database/migrations/20261227_central_sync_members.sql',
+    feature: 'the ChoiceMarriage synchronization (CENTRAL_SYNC_ENABLED)',
+    only: () => require('./environment').centralSync.enabled && require('./environment').centralSync.protocol === 'integration',
+  },
 ];
 
 /** @returns {Promise<Array<{table:string,column:string|null,migration:string,feature:string}>>} missing items */

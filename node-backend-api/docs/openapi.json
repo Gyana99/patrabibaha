@@ -4571,6 +4571,234 @@
         }
       }
     },
+    "/admin/centralSync/overview": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_overview",
+        "summary": "admin/centralSync/overview",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/centralSync/members": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_members",
+        "summary": "admin/centralSync/members",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/centralSync/history": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_history",
+        "summary": "admin/centralSync/history",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/centralSync/resync": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_resync",
+        "summary": "admin/centralSync/resync",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/centralSync/bulk": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_bulk",
+        "summary": "admin/centralSync/bulk",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/centralSync/test": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__admin_centralSync_test",
+        "summary": "admin/centralSync/test",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/successStories": {
       "post": {
         "tags": [
@@ -4996,6 +5224,44 @@
         ],
         "operationId": "post__member_changeRequest",
         "summary": "member/changeRequest",
+        "responses": {
+          "200": {
+            "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"
+          },
+          "401": {
+            "description": "{\"error\":\"Token not provided\" | \"Token has expired\" | \"Invalid token signature\" | \"Invalid token\"}"
+          },
+          "500": {
+            "description": "{\"message\":\"Server Error\"}"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/member/centralSharing": {
+      "post": {
+        "tags": [
+          "Profile & lookups"
+        ],
+        "operationId": "post__member_centralSharing",
+        "summary": "member/centralSharing",
         "responses": {
           "200": {
             "description": "Legacy JSON envelope (status/success/message/data) — see docs/API_INVENTORY.md"

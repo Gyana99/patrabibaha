@@ -43,6 +43,7 @@ const approvals = require('../controllers/approvalsController');
 const planAdmin = require('../controllers/planAdminController');
 const planAssign = require('../controllers/planAssignController');
 const centralSync = require('../controllers/centralSyncController');
+const centralSyncAdmin = require('../controllers/centralSyncAdminController');
 
 /**
  * Website branding (Admin → Settings → Website Branding). Admin routes: JWT + admin + SUPER_ADMIN,
@@ -161,6 +162,12 @@ const PROTECTED = [
   ['post', '/admin/centralSync/events', centralSync.events],
   ['post', '/admin/centralSync/status', centralSync.status],
   ['post', '/admin/centralSync/retry', centralSync.retry],
+  ['post', '/admin/centralSync/overview', centralSyncAdmin.overview],
+  ['post', '/admin/centralSync/members', centralSyncAdmin.list],
+  ['post', '/admin/centralSync/history', centralSyncAdmin.history],
+  ['post', '/admin/centralSync/resync', centralSyncAdmin.resync],
+  ['post', '/admin/centralSync/bulk', centralSyncAdmin.bulk],
+  ['post', '/admin/centralSync/test', centralSyncAdmin.test],
   // Approve → Success Story page: list with summary, details, approve / reject / publish / unpublish, add / edit, delete
   ['post', '/admin/successStories', storyAdmin.list],
   ['post', '/admin/successStories/detail', storyAdmin.detail],
@@ -175,6 +182,7 @@ const PROTECTED = [
   // member's own approval requests: status of each, and change requests (validated, one open per kind)
   ['post', '/member/requests', memberRequests.requests],
   ['post', '/member/changeRequest', memberRequests.changeRequest],
+  ['post', '/member/centralSharing', centralSyncAdmin.sharing],
   ['post', '/horoscopeUplode', upload.horoscopeUplode],
   ['post', '/paymentSlipUplode', upload.paymentSlipUplode],
   ['post', '/recommend_matches', matchCtl.matchesforindivisual],
@@ -270,6 +278,7 @@ const ADMIN_ONLY = new Set([
   '/admin/membership/search', '/admin/membership/member', '/admin/membership/plans', '/admin/membership/preview', '/admin/membership/activate',
   '/admin/approvals', '/admin/approvals/summary', '/admin/approvals/detail', '/admin/approvals/reject', '/admin/approvals/members',
   '/admin/centralSync/summary', '/admin/centralSync/events', '/admin/centralSync/status', '/admin/centralSync/retry',
+  '/admin/centralSync/overview', '/admin/centralSync/members', '/admin/centralSync/history', '/admin/centralSync/resync', '/admin/centralSync/bulk', '/admin/centralSync/test',
   '/admin/successStories', '/admin/successStories/detail', '/admin/successStories/review', '/admin/successStories/save', '/admin/successStories/delete',
   // Took any member's contact counters by id; the member page now uses /viewMemberContact.
   '/contactViewCalculation', '/contactViewOtherCalculation',

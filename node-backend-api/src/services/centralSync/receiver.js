@@ -335,7 +335,7 @@ async function documentApproved(tx, site, cid, d, table, folder) {
 function validate(ev) {
   if (!ev || typeof ev !== 'object') return 'The event is missing.';
   if (!UUID.test(String(ev.id || ''))) return 'Invalid event id.';
-  if (!EVENTS[ev.type]) return 'Unknown event type.';
+  if (!EVENTS[ev.type] || EVENTS[ev.type].integration) return 'Unknown event type.';
   if (!Number.isSafeInteger(Number(ev.version)) || Number(ev.version) < 1) return 'Invalid event version.';
   if (!ev.source || typeof ev.source !== 'object' || !/^[A-Za-z0-9_@.-]{1,100}$/.test(String(ev.source.member_id || ''))) return 'Invalid source member.';
   if (!ev.data || typeof ev.data !== 'object') return 'The event has no data.';

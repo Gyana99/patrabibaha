@@ -23,9 +23,9 @@ const { opt } = require('../helpers/input');
 const { logTableExists } = require('../middleware/adminAudit');
 const { Refused, audit, run, markReviewed } = require('../helpers/adminReview');
 const centralOutbox = require('../services/centralSync/outbox');
-const { CHANGE_EVENTS, DOCUMENT_EVENTS } = require('../services/centralSync/events');
+const { CHANGE_EVENTS, DOCUMENT_EVENTS, DOCUMENT_REJECTED_EVENTS } = require('../services/centralSync/events');
 
-const MEMBER_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const MEMBER_ID = /^[A-Za-z0-9_@-]{1,64}$/; // generated ids can hold "@" (chr(64))
 const NO_PHOTO = 'no_profile_picture_found.jpg';
 
 const ok = (res, message, extra = {}) => send(res, { status: true, success: true, message, ...extra });
@@ -78,6 +78,8 @@ async function reviewPhoto(req, res) {
     // approved photo, or approved photo now the profile photo: shared with the central platform
     if (action === 'approve' || action === 'setProfile') {
       await centralOutbox.record(tx, { type: 'PHOTO_APPROVED', userId: photo.user_ID, sourceTable: 'user_profile_images', sourceId: photoId, req });
+    } else if (status === 'approved') { // it was shared: rejected or deleted here, so removed there
+      await centralOutbox.record(tx, { type: 'PHOTO_REMOVED', userId: photo.user_ID, sourceTable: 'user_profile_images', sourceId: photoId, req });
     }
     return { userId: photo.user_ID };
   });
@@ -110,8 +112,8 @@ async function reviewDocument(req, res) {
     await tx.query(`UPDATE ${kind.table} SET status = ? WHERE id = ?`, [approve ? 1 : 0, docId]);
     // verified: approved; "not verified" again: back to waiting for review
     await markReviewed(tx, kind.table, docId, approve ? 'approved' : null, req);
-    const event = DOCUMENT_EVENTS[String(opt(req.input, 'kind', ''))];
-    if (approve && event) await centralOutbox.record(tx, { type: event, userId: rows[0].user_ID, sourceTable: kind.table, sourceId: docId, req });
+    const event = (approve ? DOCUMENT_EVENTS : DOCUMENT_REJECTED_EVENTS)[String(opt(req.input, 'kind', ''))];
+    if (event) await centralOutbox.record(tx, { type: event, userId: rows[0].user_ID, sourceTable: kind.table, sourceId: docId, req });
     return { userId: rows[0].user_ID };
   });
   if (!out) return undefined;

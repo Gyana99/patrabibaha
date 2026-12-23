@@ -21,6 +21,7 @@ const db = require('../../config/database');
 const logger = require('../../utils/logger');
 const outbox = require('./outbox');
 const payload = require('./payload');
+const integration = require('./integrationSender');
 const { SITE_ID } = require('./events');
 
 const BATCH = 25;
@@ -176,7 +177,7 @@ async function runOnce() {
 function processQueue() {
   if (running) return running;
   if (stopping || !outbox.active()) return Promise.resolve(0);
-  running = runOnce()
+  running = (outbox.integration() ? integration.runOnce(() => stopping) : runOnce())
     .catch((e) => {
       logger.error(`[central-sync] outbox check failed: ${e.code || e.message}`);
       return 0;
@@ -195,6 +196,11 @@ function configProblems() {
   if (!SITE_ID.test(c.siteId)) out.push('CENTRAL_SYNC_SITE_ID is missing or invalid (lower-case letters, digits, - and _).');
   if (!/^https?:\/\//i.test(c.apiBaseUrl)) out.push('CENTRAL_API_BASE_URL is missing.');
   if (!c.apiKey) out.push('CENTRAL_API_KEY is missing.');
+  if (outbox.integration()) {
+    if (config.isProduction && /^http:/i.test(c.apiBaseUrl)) out.push('CENTRAL_API_BASE_URL must start with https://.');
+    if (c.receiverEnabled) out.push('CENTRAL_RECEIVER_ENABLED must be false on a child website: data goes one way only.');
+    if (config.memberSync.enabled) out.push('MEMBER_SYNC_ENABLED must be false: the older copy would register every member a second time.');
+  }
   return out;
 }
 

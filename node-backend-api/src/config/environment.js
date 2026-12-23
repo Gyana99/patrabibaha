@@ -144,6 +144,8 @@ const config = {
    */
   centralSync: {
     enabled: bool('CENTRAL_SYNC_ENABLED', false),
+    /** integration = /v1/integration of ChoiceMarriage (default); events = the older /central/sync/events. */
+    protocol: str('CENTRAL_SYNC_PROTOCOL', 'integration').trim().toLowerCase() === 'events' ? 'events' : 'integration',
     siteId: str('CENTRAL_SYNC_SITE_ID', '').trim(),
     apiBaseUrl: str('CENTRAL_API_BASE_URL', '').trim().replace(/\/*$/, '/'),
     apiKey: str('CENTRAL_API_KEY', ''),

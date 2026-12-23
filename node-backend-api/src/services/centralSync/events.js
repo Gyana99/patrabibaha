@@ -24,12 +24,26 @@ const EVENTS = {
   EMAIL_UPDATED: { group: () => 'email', create: false, label: 'Email change' },
   MOBILE_UPDATED: { group: () => 'mobile', create: false, label: 'Mobile number change' },
   WHATSAPP_UPDATED: { group: () => 'whatsapp', create: false, label: 'WhatsApp number change' },
+  // only with CENTRAL_SYNC_PROTOCOL=integration (integrationPlan.js)
+  MEMBER_SYNC: { integration: true, label: 'Complete synchronization' },
+  CONSENT_UPDATED: { integration: true, label: 'Sharing decision of the member' },
+  MEMBER_STATUS_CHANGED: { integration: true, label: 'Activation / deactivation' },
+  PASSWORD_UPDATED: { integration: true, label: 'Password change' },
+  PHOTO_REMOVED: { integration: true, label: 'Photo removed or rejected' },
+  SALARY_SLIP_APPROVED: { integration: true, label: 'Salary slip approval' },
+  ID_PROOF_REJECTED: { integration: true, label: 'ID proof no longer verified' },
+  SALARY_SLIP_REJECTED: { integration: true, label: 'Salary slip no longer verified' },
+  HOROSCOPE_REJECTED: { integration: true, label: 'Horoscope no longer verified' },
 };
+/** Events of the older protocol that the integration API has no activity for. */
+const NOT_IN_INTEGRATION = new Set(['SUCCESS_STORY_APPROVED']);
 
 /** Approved change request kind (memberReviewController) -> event. */
 const CHANGE_EVENTS = { gender: 'GENDER_UPDATED', email: 'EMAIL_UPDATED', mobile: 'MOBILE_UPDATED', whatsapp: 'WHATSAPP_UPDATED' };
-/** Verified document kind -> event (income proof / payment slip is not shared). */
-const DOCUMENT_EVENTS = { idProof: 'ID_PROOF_APPROVED', horoscope: 'HOROSCOPE_APPROVED' };
+/** Verified document kind -> event (the income proof is shared by the integration protocol only, with consent). */
+const DOCUMENT_EVENTS = { idProof: 'ID_PROOF_APPROVED', horoscope: 'HOROSCOPE_APPROVED', paymentSlip: 'SALARY_SLIP_APPROVED' };
+/** Document kind that is no longer verified -> event. */
+const DOCUMENT_REJECTED_EVENTS = { idProof: 'ID_PROOF_REJECTED', horoscope: 'HOROSCOPE_REJECTED', paymentSlip: 'SALARY_SLIP_REJECTED' };
 
 /**
  * Profile columns (user_info) shared with the central platform. Verified details (gender, e-mail,
@@ -58,4 +72,4 @@ const EDUCATION_MASTERS = {
 /** Site ids: stable, lower-case, no domain characters. */
 const SITE_ID = /^[a-z0-9][a-z0-9_-]{1,62}$/;
 
-module.exports = { EVENT_VERSION, EVENTS, CHANGE_EVENTS, DOCUMENT_EVENTS, PROFILE_FIELDS, RELIGION_FIELDS, EDUCATION_FIELDS, EDUCATION_MASTERS, SITE_ID };
+module.exports = { EVENT_VERSION, EVENTS, NOT_IN_INTEGRATION, CHANGE_EVENTS, DOCUMENT_EVENTS, DOCUMENT_REJECTED_EVENTS, PROFILE_FIELDS, RELIGION_FIELDS, EDUCATION_FIELDS, EDUCATION_MASTERS, SITE_ID };

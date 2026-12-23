@@ -7,6 +7,7 @@ const storage = require('../services/fileStorageService');
 const watermark = require('../services/watermarkService');
 const memberSync = require('../services/memberSyncService');
 const centralOutbox = require('../services/centralSync/outbox');
+const centralMembers = require('../services/centralSync/members');
 const notifications = require('../services/emailNotificationService');
 const php = require('../utils/php');
 const { HttpError } = require('../utils/httpError');
@@ -57,6 +58,9 @@ function registrationFields(data) {
     wccode: field(data, 'wccode', null),
     wno: field(data, 'wno', null),
     userchild: field(data, 'userchild', null),
+    // only an explicit true: the member ticked the box in the registration form
+    centralProfile: field(data, 'central_consent', false) === true,
+    centralDocuments: field(data, 'central_documents_consent', false) === true,
   };
 }
 
@@ -79,6 +83,9 @@ async function register(f, userId, age) {
     await tx.query('INSERT INTO user_religion (user_ID, user_religion, user_caste, user_subcaste, completed) VALUES (?, ?, ?, ?, 1)', [
       userId, f.religion, f.caste, f.subcaste,
     ]);
+    if (f.centralProfile && centralOutbox.active() && centralOutbox.integration() && (await centralMembers.installed())) {
+      await centralMembers.saveConsent(tx, userId, { profile: true, documents: f.centralDocuments }, 'registration');
+    }
     await centralOutbox.record(tx, { type: 'MEMBER_REGISTERED', userId, sourceTable: 'user_info', sourceId: userId });
   });
   await memberSync.enqueue(userId); // copy to the other site (MEMBER_SYNC_*); never throws
@@ -266,7 +273,7 @@ function planEndingDate(days) {
  */
 async function userActivation(req, res) {
   const id = String(opt(req.input, 'id', '') ?? '').trim();
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return send(res, { status: false, success: false, message: 'Invalid member ID' });
+  if (!/^[A-Za-z0-9_@-]{1,64}$/.test(id)) return send(res, { status: false, success: false, message: 'Invalid member ID' });
   const plan = await defaultPlan();
   const counters = [id, plan.membership_plan_no_of_photo, plan.membership_plan_of_send_message, plan.membership_plan_no_of_horscope,
     plan.membership_plan_no_of_contact, plan.membership_plan_show_contact_number_other, plan.membership_plan_chating, plan.membership_plan_visibility];
@@ -296,10 +303,13 @@ async function userActivation(req, res) {
 
 async function profileValidation(req, res) {
   const id = opt(req.input, 'id', '');
-  const images = await db.query('SELECT user_profile_images FROM user_profile_images WHERE user_ID = ?', [id]);
+  const images = await db.query('SELECT id, user_profile_images FROM user_profile_images WHERE user_ID = ?', [id]);
   if (!images.length) throw new HttpError(500, 'Undefined array key 0', { expose: false });
   const r = await db.query('UPDATE user_info SET user_profile_image = ? WHERE user_id = ?', [images[0].user_profile_images, id]);
-  if (r.changedRows > 0) return send(res, { success: true, message: 'Approvaled' });
+  if (r.changedRows > 0) {
+    await centralOutbox.record(db, { type: 'PHOTO_APPROVED', userId: str(id), sourceTable: 'user_profile_images', sourceId: images[0].id, req });
+    return send(res, { success: true, message: 'Approvaled' });
+  }
   return send(res, { success: false, message: 'Not Approvaled' });
 }
 

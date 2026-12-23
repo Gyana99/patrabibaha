@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const config = require('../config/environment');
 const db = require('../config/database');
 const php = require('../utils/php');
+const centralOutbox = require('./centralSync/outbox');
 
 const hash = (token) => crypto.createHash('sha256').update(token).digest('hex');
 const stamp = (ms = Date.now()) => php.phpDate('Y-m-d H:i:s', new Date(ms));
@@ -60,6 +61,7 @@ async function consume(token, password) {
     const users = await tx.query('SELECT 1 FROM auth_user WHERE auth_ID = ? LIMIT 1', [reset.profile_id]);
     if (!users.length) return false;
     await tx.query('UPDATE auth_user SET auth_password = ? WHERE auth_ID = ?', [php.md5(password), reset.profile_id]);
+    await centralOutbox.record(tx, { type: 'PASSWORD_UPDATED', userId: reset.profile_id, sourceTable: 'auth_user', sourceId: reset.profile_id });
     await tx.query('UPDATE password_resets SET isTokenActive = 0 WHERE profile_id = ? AND isTokenActive = 1', [reset.profile_id]);
     return true;
   });

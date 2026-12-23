@@ -11,7 +11,7 @@
  */
 const db = require('../config/database');
 const qb = require('../helpers/queryBuilder');
-const { afterGenericUpdate, afterGenericSave } = require('../services/centralSync/hooks');
+const { afterGenericUpdate, afterGenericSave, tracked } = require('../services/centralSync/hooks');
 const policy = require('../services/accessPolicy');
 const php = require('../utils/php');
 const config = require('../config/environment');
@@ -169,7 +169,7 @@ async function save(req, res) {
         const merged = Array.isArray(existingData) && Array.isArray(data) ? [...existingData, ...data] : { ...existingData, ...data };
         const p2 = [JSON.stringify(merged)];
         const w2 = qb.buildWhereClause(where, [], p2);
-        await db.query(`UPDATE ${db.escapeId(table)} SET json_data = ?${w2}`, p2);
+        await tracked(req, { table, where, data: { json_data: true } }, (h) => h.query(`UPDATE ${db.escapeId(table)} SET json_data = ?${w2}`, p2));
         response = { status: true, success: true, message: 'Update Successful' };
       } else {
         const jsonDataID = opt(d, 'jsonDataID', []);
@@ -179,14 +179,14 @@ async function save(req, res) {
         else row[''] = null; // PHP inserted a "" column -> SQL error
         if (touchesSensitive(req, table, Object.keys(row))) return send(res, UNAUTHORIZED);
         const { sql, params: p } = qb.compileInsert(table, row);
-        await db.query(sql, p);
+        await tracked(req, { table, row }, (h) => h.query(sql, p));
         response = { status: true, success: true, message: 'Save Successful' };
       }
     } else {
       const rows = Array.isArray(data) ? data : [data];
       if (touchesSensitive(req, table, rows.flatMap((r) => (r && typeof r === 'object' ? Object.keys(r) : [])))) return send(res, UNAUTHORIZED);
       const { sql, params } = qb.compileInsert(table, rows);
-      const result = await db.query(sql, params);
+      const result = await tracked(req, { table, row: rows.length === 1 ? rows[0] : null }, (h) => h.query(sql, params));
       if (rows.length === 1) inserted = { row: rows[0], id: result.insertId };
       response = { status: true, success: true, message: 'Save Successful' };
     }
@@ -224,7 +224,7 @@ async function update(req, res) {
   const params = [];
   const set = qb.compileAssignments(data, params);
   const w = qb.buildWhereClause(where, [], params);
-  const result = await db.query(`UPDATE ${db.escapeId(table)} SET ${set}${w}`, params);
+  const result = await tracked(req, { table, where, data }, (h) => h.query(`UPDATE ${db.escapeId(table)} SET ${set}${w}`, params));
   // Laravel returns the number of *changed* rows (PDO MYSQL_ATTR_FOUND_ROWS is off).
   const affected = result.changedRows !== undefined ? result.changedRows : result.affectedRows;
   if (affected > 0) {
@@ -252,7 +252,7 @@ async function remove(req, res) {
   const params = [];
   const w = qb.buildWhereClause(where, [], params);
   if (!w) return send(res, { status: false, success: false, message: 'Delete Unsuccessfully!' });
-  const result = await db.query(`DELETE FROM ${db.escapeId(table)}${w}`, params);
+  const result = await tracked(req, { table, where, remove: true }, (h) => h.query(`DELETE FROM ${db.escapeId(table)}${w}`, params));
   if (result.affectedRows > 0) return send(res, { status: true, success: true, message: 'Delete Successfully!' });
   return send(res, { status: false, success: false, message: 'Delete Unsuccessfully!' });
 }
@@ -285,10 +285,10 @@ async function makeActinForMultipulData(req, res) {
   const params = [];
   const set = qb.compileAssignments(data, params);
   params.push(...ids);
-  const result = await db.query(
+  const result = await tracked(req, { table, ids, idColumn: col, data }, (h) => h.query(
     `UPDATE ${db.escapeId(table)} SET ${set} WHERE ${db.escapeId(col)} IN (${ids.map(() => '?').join(', ')})`,
     params
-  );
+  ));
   const changed = result.changedRows !== undefined ? result.changedRows : result.affectedRows;
   const t = php.looseEquals(type, null) ? '' : String(type);
   if (changed > 0) return send(res, { status: true, success: true, message: `Data ${t} Successfully!` });
@@ -309,7 +309,7 @@ async function makeActinForMultipuldeleteData(req, res) {
   let last = 0;
   for (const id of Array.isArray(where) ? where : Object.values(where)) {
     // eslint-disable-next-line no-await-in-loop
-    const r = await db.query(`DELETE FROM ${db.escapeId(table)} WHERE ${db.escapeId(col)} = ?`, [id]);
+    const r = await tracked(req, { table, ids: [id], idColumn: col, remove: true }, (h) => h.query(`DELETE FROM ${db.escapeId(table)} WHERE ${db.escapeId(col)} = ?`, [id]));
     last = r.affectedRows;
   }
   const t = php.looseEquals(type, null) ? '' : String(type);

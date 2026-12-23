@@ -58,6 +58,7 @@ const STATE = {
   failed: 'failed',
   refused: 'failed',
   conflict: 'failed',
+  skipped: 'skipped',
 };
 
 /** What the admin sees for one outbox row. */
@@ -74,6 +75,7 @@ function view(r) {
     state: STATE[r.status] || 'pending',
     attempts: Number(r.attempts),
     error: r.last_error || null,
+    code: r.last_code || null,
     centralMemberId: r.central_member_id || null,
     createdAt: r.created_at,
     sentAt: r.sent_at || null,
@@ -95,7 +97,7 @@ function base() {
 async function summary(req, res) {
   const out = { ...base(), installed: await outbox.tableExists(), counts: { pending: 0, sent: 0, failed: 0, refused: 0, conflict: 0 } };
   if (out.installed) {
-    const rows = await db.query(`SELECT status, COUNT(*) AS n FROM ${outbox.TABLE} GROUP BY status`);
+    const rows = await db.query(`SELECT status, COUNT(*) AS n FROM ${outbox.TABLE} WHERE site_id = ? GROUP BY status`, [config.centralSync.siteId]);
     for (const r of rows) out.counts[r.status] = Number(r.n);
   }
   return send(res, { status: true, success: true, ...out });
@@ -104,11 +106,11 @@ async function summary(req, res) {
 async function events(req, res) {
   const input = req.input || {};
   if (!(await outbox.tableExists())) return send(res, { status: true, success: true, ...base(), installed: false, items: [], total: 0 });
-  const where = [];
-  const args = [];
+  const where = ['site_id = ?']; // this website only
+  const args = [config.centralSync.siteId];
   const status = String(input.status || '');
   if (status === 'failed') where.push("status IN ('failed', 'refused', 'conflict')");
-  else if (['pending', 'sent', 'refused', 'conflict'].includes(status)) {
+  else if (['pending', 'sent', 'refused', 'conflict', 'skipped'].includes(status)) {
     where.push('status = ?');
     args.push(status);
   }
@@ -142,10 +144,11 @@ async function status(req, res) {
   if (pairs.length) {
     const rows = await db.query(
       `SELECT o.* FROM ${outbox.TABLE} o JOIN (SELECT source_table, source_id, MAX(id) AS id FROM ${outbox.TABLE}
-          WHERE (source_table, source_id) IN (${pairs.map(() => '(?, ?)').join(', ')}) GROUP BY source_table, source_id) l ON l.id = o.id`,
-      pairs.flat()
+          WHERE site_id = ? AND (source_table, source_id) IN (${pairs.map(() => '(?, ?)').join(', ')}) GROUP BY source_table, source_id) l ON l.id = o.id`,
+      [config.centralSync.siteId, ...pairs.flat()]
     );
-    for (const r of rows) out[`${r.source_table}:${r.source_id}`] = view(r);
+    // skipped = nothing had to be sent (no consent): no badge on the approval pages
+    for (const r of rows) if (r.status !== 'skipped') out[`${r.source_table}:${r.source_id}`] = view(r);
   }
   return send(res, { status: true, success: true, ...base(), items: out });
 }
@@ -159,14 +162,14 @@ async function retry(req, res) {
   if (!(await outbox.tableExists())) return send(res, { status: false, success: false, message: 'Central sync is not installed on this website.' });
   const r = await db.query(
     `UPDATE ${outbox.TABLE} SET status = 'pending', attempts = 0, next_attempt_at = CURRENT_TIMESTAMP, last_error = NULL
-      WHERE id IN (${ids.map(() => '?').join(', ')}) AND status IN ('failed', 'refused', 'conflict', 'pending')`,
-    ids
+      WHERE id IN (${ids.map(() => '?').join(', ')}) AND site_id = ? AND status IN ('failed', 'refused', 'conflict', 'pending')`,
+    [...ids, config.centralSync.siteId]
   );
   if (!r.affectedRows) return send(res, { status: false, success: false, message: 'These events were already synchronized.' });
-  const members = await db.query(`SELECT DISTINCT user_id FROM ${outbox.TABLE} WHERE id IN (${ids.map(() => '?').join(', ')})`, ids);
+  const members = await db.query(`SELECT DISTINCT user_id FROM ${outbox.TABLE} WHERE id IN (${ids.map(() => '?').join(', ')}) AND site_id = ?`, [...ids, config.centralSync.siteId]);
   for (const m of members) await audit(req, '/admin/centralSync/retry', 'Retry Central Sync', outbox.TABLE, m.user_id);
   await worker.processQueue();
-  const rows = await db.query(`SELECT * FROM ${outbox.TABLE} WHERE id IN (${ids.map(() => '?').join(', ')})`, ids);
+  const rows = await db.query(`SELECT * FROM ${outbox.TABLE} WHERE id IN (${ids.map(() => '?').join(', ')}) AND site_id = ?`, [...ids, config.centralSync.siteId]);
   const items = rows.map(view);
   const done = items.filter((i) => i.state === 'synchronized').length;
   return send(res, {

@@ -100,7 +100,7 @@ beforeAll(async () => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });
   Object.assign(config.centralSync, {
-    enabled: true, receiverEnabled: true, apiBaseUrl: `http://127.0.0.1:${server.address().port}/`, timeoutMs: 5000, maxRetries: 3, siteId: SITES.a, apiKey: keys[SITES.a],
+    protocol: 'events', enabled: true, receiverEnabled: true, apiBaseUrl: `http://127.0.0.1:${server.address().port}/`, timeoutMs: 5000, maxRetries: 3, siteId: SITES.a, apiKey: keys[SITES.a],
   });
 });
 

@@ -11,6 +11,15 @@ const { send, sendEmpty } = require('../utils/response');
 const { need } = require('../helpers/input');
 const { isAdmin } = require('../middleware/jwtAuth');
 const { sanitizeAll } = require('./appController');
+const centralOutbox = require('../services/centralSync/outbox');
+
+/** Stores a new password hash; the hash (never the password) is also sent to ChoiceMarriage for a member who is there. */
+const savePassword = (sql, params, userId, req) =>
+  db.transaction(async (tx) => {
+    const r = await tx.query(sql, params);
+    if (r.changedRows > 0) await centralOutbox.record(tx, { type: 'PASSWORD_UPDATED', userId, sourceTable: 'auth_user', sourceId: userId, req });
+    return r;
+  });
 
 const emptyInput = (input) => !input || Object.keys(input).length === 0;
 
@@ -39,9 +48,9 @@ async function passwordresetbyadmin(req, res) {
   if (!isAdmin(req)) return send(res, { status: false, success: false, message: 'Unauthorized Access' }, 403);
   const userId = need(req.input, 'user_id');
   const pass = need(req.input, 'pass');
-  const r = await db.query('UPDATE auth_user SET auth_password = ?, password_created_by_admin = ?, change_pass_count = 0 WHERE auth_ID = ?', [
+  const r = await savePassword('UPDATE auth_user SET auth_password = ?, password_created_by_admin = ?, change_pass_count = 0 WHERE auth_ID = ?', [
     php.md5(pass), pass, userId,
-  ]);
+  ], userId, req);
   const ok = r.changedRows > 0;
   return send(res, { status: ok, success: ok });
 }
@@ -65,7 +74,7 @@ async function checkpass(req, res) {
   if (newHash === user.auth_password) {
     return send(res, { status: false, success: false, msg: 'Old password and New password Same' });
   }
-  await db.query('UPDATE auth_user SET auth_password = ?, change_pass_count = 0 WHERE auth_ID = ?', [newHash, id]);
+  await savePassword('UPDATE auth_user SET auth_password = ?, change_pass_count = 0 WHERE auth_ID = ?', [newHash, id], id, req);
   return send(res, { status: true, success: true, msg: 'Password changed successfully' });
 }
 
@@ -134,6 +143,7 @@ async function deleteRequest(req, res) {
             [id, row.user_name, row.user_mailid, row.user_phone_number, row.user_whatsapp_number, row.states]
           );
         }
+        await centralOutbox.record(tx, { type: 'DELETE_REQUEST_ACCEPTED', userId: String(id), sourceTable: 'user_info', sourceId: String(id), req });
         await deleteProfileRows(tx, id);
         out = { status: true, success: true, message: 'Deleted' };
       }

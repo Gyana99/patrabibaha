@@ -16,11 +16,15 @@ const crypto = require('crypto');
 const config = require('../../config/environment');
 const db = require('../../config/database');
 const logger = require('../../utils/logger');
-const { EVENTS, EVENT_VERSION, SITE_ID } = require('./events');
+const members = require('./members');
+const { EVENTS, EVENT_VERSION, NOT_IN_INTEGRATION, SITE_ID } = require('./events');
 
 const TABLE = 'central_sync_outbox';
 const cfg = () => config.centralSync;
 let tableState = { checkedAt: 0, exists: false };
+
+/** The documented integration API of ChoiceMarriage, or the older /central/sync/events. */
+const integration = () => cfg().protocol === 'integration';
 
 /** Sync on, with a valid site id (an invalid id is reported once at start-up by the worker). */
 function active() {
@@ -36,6 +40,7 @@ async function tableExists(handle = db) {
 }
 
 function resetCache() {
+  members.resetCache();
   tableState = { checkedAt: 0, exists: false };
 }
 
@@ -50,6 +55,12 @@ async function record(handle, { type, userId, sourceTable = null, sourceId = nul
   try {
     if (!active() || !EVENTS[type] || !userId) return null;
     if (!(await tableExists())) return null;
+    if (integration()) {
+      if (NOT_IN_INTEGRATION.has(type) || !(await members.installed())) return null;
+      // nothing about a member who neither agreed nor is on ChoiceMarriage
+      const m = await members.get(handle, userId);
+      if (!m || (!Number(m.consent_profile) && !m.central_member_id)) return null;
+    } else if (EVENTS[type].integration) return null;
     const eventId = crypto.randomUUID();
     await handle.query(
       `INSERT INTO ${TABLE} (event_id, event_type, event_version, site_id, user_id, source_table, source_id, snapshot, created_by)
@@ -77,4 +88,4 @@ async function statusOf(sourceTable, sourceId) {
   return rows[0] || null;
 }
 
-module.exports = { record, statusOf, tableExists, resetCache, active, TABLE };
+module.exports = { record, statusOf, tableExists, resetCache, active, integration, TABLE };
