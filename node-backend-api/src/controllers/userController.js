@@ -58,8 +58,8 @@ function registrationFields(data) {
     wccode: field(data, 'wccode', null),
     wno: field(data, 'wno', null),
     userchild: field(data, 'userchild', null),
-    // only an explicit true: the member ticked the box in the registration form
-    centralProfile: field(data, 'central_consent', false) === true,
+    // only an explicit true: the member accepted the terms and the privacy policy, which describes the sharing
+    centralProfile: field(data, 'terms_accepted', false) === true || field(data, 'central_consent', false) === true,
     centralDocuments: field(data, 'central_documents_consent', false) === true,
   };
 }

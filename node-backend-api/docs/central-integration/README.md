@@ -50,7 +50,7 @@ The older protocol (`docs/central-sync.md`) is still there with `CENTRAL_SYNC_PR
 
 ## What is sent
 
-Nothing is sent without the member's consent. The registration form asks with a box that is not ticked in advance, and **Account → ChoiceMarriage Sharing** lets members change their choice. Members who registered before have not agreed yet. They can agree on that page.
+Nothing is sent without the member's consent. At the registration the member accepts the terms and the privacy policy, and the **Privacy Policy** page describes the sharing; there is no separate box. **Account → ChoiceMarriage Sharing** lets members change their choice. Members who registered before have not agreed yet. They can agree on that page.
 
 | On this website | On ChoiceMarriage |
 |---|---|
@@ -77,7 +77,7 @@ Two settings, off by default, send more. Both sides must switch them on, and the
 
 | Here | On ChoiceMarriage | Effect |
 |---|---|---|
-| `CENTRAL_SYNC_SEND_DOCUMENTS=true` | `INTEGRATION_ACCEPT_DOCUMENTS=true` | The forms ask for a second consent; verified files of members who give it are sent |
+| `CENTRAL_SYNC_SEND_DOCUMENTS=true` | `INTEGRATION_ACCEPT_DOCUMENTS=true` | The sharing page asks for a second consent; verified files of members who give it are sent |
 | `CENTRAL_SYNC_SEND_PASSWORDS=true` | `INTEGRATION_ACCEPT_PASSWORDS=true` | The stored password hash is sent, never the password |
 
 ## Put it online (cPanel)
@@ -105,7 +105,7 @@ ChoiceMarriage goes online first (`DEPLOYMENT_GUIDE.md` in its repository). Then
    ```
 
    The key belongs only in this file. Never put it in an Angular project or a repository. `MEMBER_SYNC_ENABLED` is an older copy that sends passwords in plain text; it must stay off.
-7. **Check it.** In the API folder, run `node scripts/central-sync.js test`. Then register a test member with the box ticked, approve it, and look for it on ChoiceMarriage. Delete the test member with a delete request.
+7. **Check it.** In the API folder, run `node scripts/central-sync.js test`. Then register a test member, approve it, and look for it on ChoiceMarriage. Delete the test member with a delete request.
 
 Update your privacy policy before you switch this on. It has to say that profiles are shared with ChoiceMarriage when the member agrees.
 

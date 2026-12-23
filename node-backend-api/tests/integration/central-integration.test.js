@@ -197,6 +197,16 @@ suite('this website and ChoiceMarriage', () => {
     expect(await call('/admin/centralSync/resync', { userId: m.id })).toMatchObject({ success: false, message: expect.stringContaining('has not agreed') });
   });
 
+  test('accepting the terms at the registration is the consent, never for document files', async () => {
+    const m = await register('Terms', { central_consent: undefined, central_documents_consent: undefined, terms_accepted: true });
+    await flush();
+    expect(await there(m.id)).toMatchObject({ user_status: 'Pending', user_fname: 'Test' });
+    expect(await row(db, 'SELECT consent_profile, consent_documents FROM central_sync_member WHERE user_id = ?', [m.id])).toEqual({ consent_profile: 1, consent_documents: 0 });
+    const no = await register('NoTerms', { central_consent: undefined, central_documents_consent: undefined, terms_accepted: 'true' });
+    await flush();
+    expect(await there(no.id)).toBeNull();
+  });
+
   test('registration → pending there; approval → visible there; membership and login', async () => {
     const m = await register('Flow');
     await flush();
