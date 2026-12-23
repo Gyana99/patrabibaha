@@ -41,9 +41,22 @@ const SECTIONS = {
  * themselves need CENTRAL_SYNC_SEND_DOCUMENTS, the member's separate consent and this website's verification.
  */
 const DOCUMENTS = {
-  use_id_upload: { kind: 'idProof', verification: 'idProof', folder: 'idproof', path: 'id-proof', upload: 'ID_PROOF_UPLOAD', approval: 'ID_PROOF_APPROVAL', approved: 'ID_PROOF_APPROVED', rejected: 'ID_PROOF_REJECTED' },
-  use_payment_slip_upload: { kind: 'paymentSlip', verification: 'salarySlip', folder: 'paymentslip', path: 'salary-slip', upload: 'SALARY_SLIP_UPLOAD', approval: 'SALARY_SLIP_APPROVAL', approved: 'SALARY_SLIP_APPROVED', rejected: 'SALARY_SLIP_REJECTED' },
-  use_horoscope_upload: { kind: 'horoscope', verification: 'horoscope', folder: 'horoscope', path: 'horoscope', upload: 'HOROSCOPE_UPLOAD', approval: 'HOROSCOPE_APPROVAL', approved: 'HOROSCOPE_APPROVED', rejected: 'HOROSCOPE_REJECTED' },
+  use_id_upload: { kind: 'idProof', verification: 'idProof', folder: 'idproof', path: 'id-proof', upload: 'ID_PROOF_UPLOAD', approval: 'ID_PROOF_APPROVAL', uploaded: 'ID_PROOF_UPLOADED', approved: 'ID_PROOF_APPROVED', rejected: 'ID_PROOF_REJECTED' },
+  use_payment_slip_upload: { kind: 'paymentSlip', verification: 'salarySlip', folder: 'paymentslip', path: 'salary-slip', upload: 'SALARY_SLIP_UPLOAD', approval: 'SALARY_SLIP_APPROVAL', uploaded: 'SALARY_SLIP_UPLOADED', approved: 'SALARY_SLIP_APPROVED', rejected: 'SALARY_SLIP_REJECTED' },
+  use_horoscope_upload: { kind: 'horoscope', verification: 'horoscope', folder: 'horoscope', path: 'horoscope', upload: 'HOROSCOPE_UPLOAD', approval: 'HOROSCOPE_APPROVAL', uploaded: 'HOROSCOPE_UPLOADED', approved: 'HOROSCOPE_APPROVED', rejected: 'HOROSCOPE_REJECTED' },
 };
 
-module.exports = { SECTIONS, DOCUMENTS };
+/** Requests that wait for a review: the member column, the key and the event of a new or changed row. */
+const CHANGES = {
+  gender_update: { kind: 'gender', from: 'old_gender', to: 'new_gender' },
+  email_id_update: { kind: 'email', from: 'old_email_id', to: 'new_email_id' },
+  mobile_no_update: { kind: 'mobile', from: 'old_mobile_no', to: 'new_mobile_no', code: true },
+  whatsapp_no_update: { kind: 'whatsapp', from: 'old_whatsapp_no', to: 'new_whatsapp_no', code: true },
+};
+const REQUESTS = {
+  success_story_by_user: { owner: 'login_id', key: 'id', event: 'SUCCESS_STORY_CHANGED', removed: 'SUCCESS_STORY_REMOVED' },
+  user_delete_request: { owner: 'user_id', key: 'request_id', event: 'DELETE_REQUESTED' },
+  ...Object.fromEntries(Object.keys(CHANGES).map((t) => [t, { owner: 'user_id', key: 'id', event: 'CHANGE_REQUESTED' }])),
+};
+
+module.exports = { SECTIONS, DOCUMENTS, CHANGES, REQUESTS };

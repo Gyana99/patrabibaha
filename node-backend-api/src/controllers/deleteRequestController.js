@@ -355,6 +355,7 @@ async function reject(req, res) {
       adminId(req),
       requestId,
     ]);
+    await centralOutbox.record(tx, { type: 'DELETE_REQUEST_REJECTED', userId: r.user_id, sourceTable: TABLE, sourceId: requestId, req });
     return { userId: r.user_id };
   });
   if (!out) return undefined;

@@ -17,7 +17,7 @@ const config = require('../../config/environment');
 const db = require('../../config/database');
 const logger = require('../../utils/logger');
 const members = require('./members');
-const { EVENTS, EVENT_VERSION, NOT_IN_INTEGRATION, SITE_ID } = require('./events');
+const { EVENTS, EVENT_VERSION, SITE_ID } = require('./events');
 
 const TABLE = 'central_sync_outbox';
 const cfg = () => config.centralSync;
@@ -57,7 +57,7 @@ async function record(handle, { type, userId, sourceTable = null, sourceId = nul
     if (!(await tableExists())) return null;
     if (integration()) {
       if (type === 'PASSWORD_UPDATED' && !cfg().sendPasswords) return null;
-      if (NOT_IN_INTEGRATION.has(type) || !(await members.installed())) return null;
+      if (!(await members.installed())) return null;
       // nothing about a member who neither agreed nor is on ChoiceMarriage
       const m = await members.get(handle, userId);
       if (!m || (!Number(m.consent_profile) && !m.central_member_id)) return null;

@@ -29,15 +29,23 @@ const EVENTS = {
   CONSENT_UPDATED: { integration: true, label: 'Sharing decision of the member' },
   MEMBER_STATUS_CHANGED: { integration: true, label: 'Activation / deactivation' },
   PASSWORD_UPDATED: { integration: true, label: 'Password change' },
-  PHOTO_REMOVED: { integration: true, label: 'Photo removed or rejected' },
+  PHOTO_REMOVED: { integration: true, label: 'Photo removed' },
+  PHOTO_UPLOADED: { integration: true, label: 'Photo upload' },
+  PHOTO_REJECTED: { integration: true, label: 'Photo rejection' },
+  ID_PROOF_UPLOADED: { integration: true, label: 'ID proof upload' },
+  SALARY_SLIP_UPLOADED: { integration: true, label: 'Salary slip upload' },
+  HOROSCOPE_UPLOADED: { integration: true, label: 'Horoscope upload' },
+  CHANGE_REQUESTED: { integration: true, label: 'Account change request' },
+  CHANGE_REQUEST_REJECTED: { integration: true, label: 'Account change rejection' },
+  DELETE_REQUESTED: { integration: true, label: 'Delete request' },
+  DELETE_REQUEST_REJECTED: { integration: true, label: 'Delete request rejection' },
+  SUCCESS_STORY_CHANGED: { integration: true, label: 'Success story submission, edit or rejection' },
+  SUCCESS_STORY_REMOVED: { integration: true, label: 'Success story deletion' },
   SALARY_SLIP_APPROVED: { integration: true, label: 'Salary slip approval' },
   ID_PROOF_REJECTED: { integration: true, label: 'ID proof no longer verified' },
   SALARY_SLIP_REJECTED: { integration: true, label: 'Salary slip no longer verified' },
   HOROSCOPE_REJECTED: { integration: true, label: 'Horoscope no longer verified' },
 };
-/** Events of the older protocol that the integration API has no activity for. */
-const NOT_IN_INTEGRATION = new Set(['SUCCESS_STORY_APPROVED']);
-
 /** Approved change request kind (memberReviewController) -> event. */
 const CHANGE_EVENTS = { gender: 'GENDER_UPDATED', email: 'EMAIL_UPDATED', mobile: 'MOBILE_UPDATED', whatsapp: 'WHATSAPP_UPDATED' };
 /** Verified document kind -> event (the income proof is shared by the integration protocol only, with consent). */
@@ -72,4 +80,4 @@ const EDUCATION_MASTERS = {
 /** Site ids: stable, lower-case, no domain characters. */
 const SITE_ID = /^[a-z0-9][a-z0-9_-]{1,62}$/;
 
-module.exports = { EVENT_VERSION, EVENTS, NOT_IN_INTEGRATION, CHANGE_EVENTS, DOCUMENT_EVENTS, DOCUMENT_REJECTED_EVENTS, PROFILE_FIELDS, RELIGION_FIELDS, EDUCATION_FIELDS, EDUCATION_MASTERS, SITE_ID };
+module.exports = { EVENT_VERSION, EVENTS, CHANGE_EVENTS, DOCUMENT_EVENTS, DOCUMENT_REJECTED_EVENTS, PROFILE_FIELDS, RELIGION_FIELDS, EDUCATION_FIELDS, EDUCATION_MASTERS, SITE_ID };

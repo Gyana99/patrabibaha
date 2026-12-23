@@ -13,6 +13,7 @@
  * refused at once. One open request per kind: a second one is refused until the first is reviewed.
  */
 const db = require('../config/database');
+const centralOutbox = require('../services/centralSync/outbox');
 const { send } = require('../utils/response');
 const { opt } = require('../helpers/input');
 const { columnsExist } = require('../helpers/optionalColumns');
@@ -251,6 +252,7 @@ async function changeRequest(req, res) {
         `INSERT INTO ${kind.table} (${cols.join(', ')}) VALUES (${vals.map(() => '?').join(', ')}${cols.includes('created_At') ? ', NOW()' : ''})`,
         vals
       );
+      await centralOutbox.record(tx, { type: 'CHANGE_REQUESTED', userId: id, sourceTable: kind.table, sourceId: r.insertId, req });
       return { id: r.insertId, previous: current, requested: value };
     });
     if (out.error) return fail(res, out.error, { pending: !!out.pending, field: out.field || null });

@@ -32,7 +32,7 @@ const short = (s, n = 250) => String(s == null ? '' : s).slice(0, n);
 
 /** ChoiceMarriage keeps what its own admin or the member decided there. Repeating changes nothing. */
 const KEPT = new Set(['PASSWORD_CHANGED_ON_CHOICEMARRIAGE', 'REVIEWED_ON_CHOICEMARRIAGE', 'LOCAL_DOCUMENT_EXISTS', 'ALREADY_APPROVED', 'DUPLICATE_FILE', 'USER_SUSPENDED']);
-const GONE = new Set(['USER_NOT_REGISTERED', 'USER_REMOVED', 'PHOTO_NOT_FOUND', 'DOCUMENT_NOT_FOUND']);
+const GONE = new Set(['USER_NOT_REGISTERED', 'USER_REMOVED', 'PHOTO_NOT_FOUND', 'DOCUMENT_NOT_FOUND', 'STORY_NOT_FOUND']);
 /** The connection or the credentials do not work: true for every event, so the round stops. */
 const OUTAGE_CODES = new Set(['INVALID_CREDENTIALS', 'SITE_DISABLED', 'HTTPS_REQUIRED']);
 
@@ -77,8 +77,9 @@ async function sendStep(e, step, index) {
   if (step.file) {
     const buf = await fs.promises.readFile(step.file.path);
     if (buf.length > cfg().maxFileBytes) return { http: 0, code: 'FILE_TOO_LARGE', message: `The file has more than ${Math.round(cfg().maxFileBytes / 1048576)} MB.` };
-    headers['X-Event-Id'] = eventId(e.event_id, step.activity, step.recordId || null, step.form, sha256(buf));
+    headers['X-Event-Id'] = eventId(e.event_id, step.activity, step.recordId || null, step.json || step.form, sha256(buf));
     body = new FormData();
+    if (step.json) body.append('payload', JSON.stringify(step.json));
     for (const [k, v] of Object.entries(step.form || {})) body.append(k, v);
     body.append(step.file.field, new Blob([buf]), path.basename(step.file.path));
   } else {
@@ -136,7 +137,9 @@ async function deliver(e) {
     }
     let again = false;
     notes = [];
+    const dropped = new Set(); // photos ChoiceMarriage already has under another id
     for (const step of work.steps) {
+      if (step.activity === 'PHOTO_APPROVAL' && dropped.has(step.recordId)) continue;
       if (step.skip) {
         notes.push(step.skip);
         await log(e, step, {}, 'skipped', step.skip);
@@ -170,6 +173,7 @@ async function deliver(e) {
         continue;
       }
       if (KEPT.has(r.code) || (work.full && r.code === 'PHOTO_NOT_FOUND')) {
+        if (r.code === 'DUPLICATE_FILE') dropped.add(step.recordId);
         notes.push(r.message);
         await log(e, step, r, 'kept');
         continue;
@@ -190,11 +194,16 @@ async function deliver(e) {
       }
       const fields = r.fields ? ` ${Object.entries(r.fields).map(([k, v]) => `${k} ${v}`).join('; ')}` : '';
       const message = `${r.message || r.code}${fields}`;
-      if (r.outage || r.http === 408 || r.http === 425 || r.http >= 500) {
+      if (r.outage || (!step.optional && (r.http === 408 || r.http === 425 || r.http >= 500))) {
         await log(e, step, r, 'retry');
         return { status: 'retry', code: r.code, message, outage: r.outage, retryAfter: r.retryAfter };
       }
       const status = r.http === 409 || r.http === 410 ? 'conflict' : 'refused';
+      if (step.optional) {
+        notes.push(message);
+        await log(e, step, r, status, message);
+        continue;
+      }
       await log(e, step, r, status, message);
       return { status, code: r.code, message };
     }
@@ -226,7 +235,7 @@ async function finish(e, out) {
   if (status === 'sent' && out.full) {
     // the member was sent completely: earlier problems of the same member are settled
     await db.query(`UPDATE ${OUTBOX} SET status = 'sent', last_error = 'Covered by a later synchronization', sent_at = CURRENT_TIMESTAMP WHERE user_id = ? AND site_id = ? AND id < ? AND status IN ('failed', 'conflict', 'refused')
-       AND event_type NOT IN ('DELETE_REQUEST_ACCEPTED', 'PHOTO_REMOVED')`, [e.user_id, e.site_id, e.id]);
+       AND event_type NOT IN ('DELETE_REQUEST_ACCEPTED', 'PHOTO_REMOVED', 'PHOTO_REJECTED', 'SUCCESS_STORY_REMOVED', 'CHANGE_REQUEST_REJECTED', 'DELETE_REQUEST_REJECTED')`, [e.user_id, e.site_id, e.id]);
   }
 }
 

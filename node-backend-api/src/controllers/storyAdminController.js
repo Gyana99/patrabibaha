@@ -223,6 +223,12 @@ async function lock(tx, storyId, review) {
   return rows[0];
 }
 
+/** The story of a member who shares the profile goes to the central platform too, in the same transaction. */
+async function shareStory(tx, type, loginId, storyId, req) {
+  const userId = String(loginId || '').trim();
+  if (userId) await centralOutbox.record(tx, { type, userId, sourceTable: TABLE, sourceId: storyId, req });
+}
+
 const ACTIONS = {
   approve: { label: 'Approve Story', done: 'Story approved and published on the website.' },
   reject: { label: 'Reject Story', done: 'Story rejected. It is not shown on the website.' },
@@ -264,10 +270,7 @@ async function reviewStory(req, res) {
       // a story published before the migration keeps its approval when it is taken down
       await tx.query(`UPDATE ${TABLE} SET status = 0${review ? ", review_status = COALESCE(review_status, 'approved')" : ''} WHERE id = ?`, [storyId]);
     }
-    // approved story (and whether it is shown) is shared with the central platform
-    if (action !== 'reject' && s.login_id) {
-      await centralOutbox.record(tx, { type: 'SUCCESS_STORY_APPROVED', userId: s.login_id, sourceTable: TABLE, sourceId: storyId, req });
-    }
+    await shareStory(tx, action === 'reject' ? 'SUCCESS_STORY_CHANGED' : 'SUCCESS_STORY_APPROVED', s.login_id, storyId, req);
     return s;
   });
   if (!out) return undefined;
@@ -325,15 +328,22 @@ async function save(req, res) {
   if (!id) {
     values.created_At = svc.nowText();
     const cols = Object.keys(values);
-    const r = await db.query(`INSERT INTO ${TABLE} (${cols.join(', ')}, status) VALUES (${cols.map(() => '?').join(', ')}, 0)`, cols.map((c) => values[c]));
+    const r = await db.transaction(async (tx) => {
+      const added = await tx.query(`INSERT INTO ${TABLE} (${cols.join(', ')}, status) VALUES (${cols.map(() => '?').join(', ')}, 0)`, cols.map((c) => values[c]));
+      await shareStory(tx, 'SUCCESS_STORY_CHANGED', values.login_id, added.insertId, req);
+      return added;
+    });
     await audit(req, 'Add Story', r.insertId);
     return ok(res, 'Story added. It is waiting for approval.', { id: r.insertId });
   }
 
   const out = await run(res, async (tx) => {
-    await lock(tx, id, review);
+    const before = await lock(tx, id, review);
     const cols = Object.keys(values);
     await tx.query(`UPDATE ${TABLE} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, [...cols.map((c) => values[c]), id]);
+    const owner = (v) => String(v || '').trim().toUpperCase();
+    if (owner(before.login_id) !== owner(values.login_id)) await shareStory(tx, 'SUCCESS_STORY_REMOVED', before.login_id, id, req);
+    await shareStory(tx, 'SUCCESS_STORY_CHANGED', values.login_id, id, req);
     return true;
   });
   if (!out) return undefined;
@@ -346,8 +356,9 @@ async function remove(req, res) {
   if (!storyId) return fail(res, 'Invalid story.');
   const review = await svc.reviewReady();
   const out = await run(res, async (tx) => {
-    await lock(tx, storyId, review);
+    const s = await lock(tx, storyId, review);
     await tx.query(`DELETE FROM ${TABLE} WHERE id = ?`, [storyId]);
+    await shareStory(tx, 'SUCCESS_STORY_REMOVED', s.login_id, storyId, req);
     return true;
   });
   if (!out) return undefined;

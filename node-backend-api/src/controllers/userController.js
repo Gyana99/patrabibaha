@@ -239,13 +239,14 @@ async function uploadImage(req, res) {
     return send(res, { success: false, message: 'Unable to Store Data' });
   }
   const row = { completed: 1, user_ID: profileId, user_feature_images: generated, user_profile_images: generated };
-  await db.query('INSERT INTO user_profile_images (completed, user_ID, user_feature_images, user_profile_images) VALUES (1, ?, ?, ?)', [
-    profileId, generated, generated,
-  ]);
   const filePath = storage.safePath('.', generated);
   logger.info(`Profile photo saved: ${filePath}`);
   // Keep the original aside and draw the website watermark on the public copy.
   await watermark.onPhotoUploaded(generated);
+  await db.transaction(async (tx) => {
+    const r = await tx.query('INSERT INTO user_profile_images (completed, user_ID, user_feature_images, user_profile_images) VALUES (1, ?, ?, ?)', [profileId, generated, generated]);
+    await centralOutbox.record(tx, { type: 'PHOTO_UPLOADED', userId: str(profileId), sourceTable: 'user_profile_images', sourceId: r.insertId, req });
+  });
   const location = { file_url: `${config.appUrl.replace(/\/+$/, '')}/storage/${generated}` };
   if (isAdmin(req)) Object.assign(location, { folder: storage.safePath('.'), file_path: filePath });
   return send(res, { success: true, message: 'File Uploaded Successfully', data: row, ...location });
@@ -352,10 +353,13 @@ async function uplodeimageadmin(req, res) {
   const name = `${str(id)}${php.uniqid()}.${parsed.ext}`;
   if (!(await storage.writeFile('.', name, parsed.buffer))) return send(res, { success: false, message: 'File could not be saved.' }, 500);
   await watermark.onPhotoUploaded(name);
-  await db.query(
-    "INSERT INTO user_profile_images (user_ID, user_profile_images, user_feature_images, status, completed) VALUES (?, ?, ?, 'pending', 1)",
-    [id, name, name]
-  );
+  await db.transaction(async (tx) => {
+    const r = await tx.query(
+      "INSERT INTO user_profile_images (user_ID, user_profile_images, user_feature_images, status, completed) VALUES (?, ?, ?, 'pending', 1)",
+      [id, name, name]
+    );
+    await centralOutbox.record(tx, { type: 'PHOTO_UPLOADED', userId: str(id), sourceTable: 'user_profile_images', sourceId: r.insertId, req });
+  });
   return send(res, { success: true, message: 'File Uploaded Successfully' });
 }
 

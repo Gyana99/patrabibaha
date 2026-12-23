@@ -42,8 +42,9 @@ The calls are described in the `choicemarriage` repository, folder `backend/node
 | `src/services/centralSync/integrationPlan.js`, `shared.js` | Which requests an event needs; the only columns that can be sent |
 | `src/services/centralSync/integrationSender.js`, `worker.js` | Send, repeat, record the result |
 | `src/services/centralSync/members.js` | Consent and the ChoiceMarriage user id |
-| `src/controllers/centralSyncAdminController.js` | Admin page and the member's choice |
-| Admin panel `component/central-sync`, member website `component/central-sharing` | Pages |
+| `src/controllers/centralSyncAdminController.js` | Maintenance calls of the Super Admin and the member's choice |
+| `scripts/central-sync.js` | Maintenance on the server |
+| Member website `component/central-sharing` | The member's consent |
 
 The older protocol (`docs/central-sync.md`) is still there with `CENTRAL_SYNC_PROTOCOL=events`. Do not use it for new websites.
 
@@ -58,14 +59,19 @@ Nothing is sent without the member's consent. The registration form asks with a 
 | Profile, family, location, education, occupation, horoscope details, partner preferences | Updated |
 | Gender, e-mail, mobile or WhatsApp change accepted | Updated |
 | Password set or changed | Nothing. The member uses **Forgot password** on ChoiceMarriage once |
-| Photo approved | Photo added, without this website's watermark |
-| Photo rejected or deleted | Photo removed |
-| ID proof, salary slip or horoscope verified, rejected or replaced | Only the status: none, pending, approved or rejected. Never the file |
+| Photo uploaded | Added as waiting, not visible to members |
+| Photo approved | Visible, without this website's watermark |
+| Photo rejected | Rejected with the reason, not visible |
+| Photo deleted | Removed |
+| ID proof, salary slip or horoscope uploaded, verified, rejected or replaced | Only the status and the reason of a rejection. Never the file |
+| E-mail, mobile, WhatsApp or gender change requested or rejected | Shown as a request; the profile there does not change |
+| Success story submitted, edited, approved, rejected, hidden or deleted | The same; only an approved and published story is public |
+| Delete request submitted or rejected | Shown as a request; the profile stays |
 | Member unpublished, suspended or published again | Hidden or shown |
 | Consent withdrawn | Hidden |
 | Delete request approved, or member deleted | Closed and hidden for good |
 
-Pending and rejected photos are never sent. Success stories are not part of the integration.
+Everything runs in the background. **Neither the admin panel nor the website shows anything about it**; the member only decides about the consent.
 
 Two settings, off by default, send more. Both sides must switch them on, and the privacy policy must say so:
 
@@ -78,10 +84,10 @@ Two settings, off by default, send more. Both sides must switch them on, and the
 
 ChoiceMarriage goes online first (`DEPLOYMENT_GUIDE.md` in its repository). Then, for each website:
 
-1. **Get the key.** In the ChoiceMarriage admin panel, open **Settings → Child Websites → Add website**. Copy the website code and the key. The key is shown once.
+1. **Get the key.** On the ChoiceMarriage server, run `node scripts/central-sync-site.js add <website code> "<name>"` in the API folder. Copy the website code and the key. The key is shown once.
 2. **Back up** the database and the API folder.
 3. **Update the database** in phpMyAdmin (**Import**), in this order, and leave out the ones that were run before:
-   1. `database/migrations/20261221_approval_review.sql`
+   1. `database/migrations/20261220_success_story_review.sql`, `20261220_delete_request_review.sql` and `20261221_approval_review.sql` (on MySQL 8 without the words `IF NOT EXISTS`, once)
    2. `database/migrations/20261223_central_sync_outbox.sql`
    3. `database/migrations/20261227_central_sync_members.sql` (on MySQL 8: `20261227_central_sync_members_mysql8.sql`, once)
 4. **Upload the backend** made with `npm run build`. Keep the `.env` of the server.
@@ -99,7 +105,7 @@ ChoiceMarriage goes online first (`DEPLOYMENT_GUIDE.md` in its repository). Then
    ```
 
    The key belongs only in this file. Never put it in an Angular project or a repository. `MEMBER_SYNC_ENABLED` is an older copy that sends passwords in plain text; it must stay off.
-7. **Check it.** In the admin panel, open **Settings → Central Synchronization** and press **Test connection**. Then register a test member with the box ticked, approve it, and look for it on ChoiceMarriage. Delete the test member with a delete request.
+7. **Check it.** In the API folder, run `node scripts/central-sync.js test`. Then register a test member with the box ticked, approve it, and look for it on ChoiceMarriage. Delete the test member with a delete request.
 
 Update your privacy policy before you switch this on. It has to say that profiles are shared with ChoiceMarriage when the member agrees.
 
@@ -111,8 +117,8 @@ Update your privacy policy before you switch this on. It has to say that profile
 
 ## Go back
 
-1. Set `CENTRAL_SYNC_ENABLED=false` and restart. Nothing more is sent, the form no longer asks, and the rest of the website works as before. Members who are on ChoiceMarriage stay there. **Changes made while it is off are not recorded.** After switching it on again, press **Send all**.
-2. To stop a website from the other side, disable it in **Child Websites** on ChoiceMarriage.
+1. Set `CENTRAL_SYNC_ENABLED=false` and restart. Nothing more is sent, the form no longer asks, and the rest of the website works as before. Members who are on ChoiceMarriage stay there. **Changes made while it is off are not recorded.** After switching it on again, run `node scripts/central-sync.js resync all`.
+2. To stop a website from the other side, run `node scripts/central-sync-site.js disable <website code>` on the ChoiceMarriage server.
 3. To remove the tables, take a backup and run `20261227_central_sync_members_rollback.sql`. The consents and the sync history are lost.
 4. The earlier version of the API also works with the updated database.
 
@@ -125,31 +131,40 @@ No code changes on either side. Each website has its own database, so its admins
 
 ## Solve problems
 
-**Settings → Central Synchronization** shows all members with their state (Not synchronized, Pending, Synchronized, Failed, Sharing off), the last synchronization, the queue and the reason of each problem, with a **Retry** button. **Requests** lists the single steps of a change.
+Run these in the API folder on the server:
+
+| Command | Shows or does |
+|---|---|
+| `node scripts/central-sync.js status` | Settings, queue, number of members |
+| `... failed` | Events that were not accepted, with the reason |
+| `... member <user id>` | The events of one member |
+| `... log <event number>` | The single requests of one event |
+| `... retry <event number>` or `retry all` | Sends failed events again |
+| `... resync <user id>` or `resync all` | Sends members who agreed completely again |
 
 | Message | What to do |
 |---|---|
 | Waiting for ChoiceMarriage: not reachable, or HTTP 502 | Nothing. It is sent when ChoiceMarriage answers |
 | Missing or wrong X-Sync-Site or API key | Check `CENTRAL_SYNC_SITE_ID` and `CENTRAL_API_KEY`, then restart |
-| The e-mail address or mobile number already belongs to another ChoiceMarriage account | The person has an account there or on another caste website. Accounts are not merged. Correct the address if it is wrong, then **Retry** |
-| Some fields are not valid | Correct the named fields in the profile, then **Send again** |
+| The e-mail address or mobile number already belongs to another ChoiceMarriage account | The person has an account there or on another caste website. Accounts are not merged. Correct the address if it is wrong, then `retry` |
+| Some fields are not valid | Correct the named fields in the profile, then `resync` |
 | The photo file is missing on this website | Upload the photo again |
 | This user no longer exists on ChoiceMarriage | The member was deleted there. The member cannot be sent again |
 
-**Send all** queues every approved member who agreed, 200 at a time.
+After an update of this code, run `resync all` once: it adds stories, waiting photos and requests from before the update.
 
 ## Tests
 
 | Test | Result on 23 December 2026 |
 |---|---|
-| `tests/integration/central-integration.test.js`: this API and the real ChoiceMarriage API as two processes with two databases | 19 of 19 |
+| `tests/integration/central-integration.test.js`: this API and the real ChoiceMarriage API as two processes with two databases | 22 of 22 |
 | All other backend tests, including the older sync | 428 of 428 |
-| ChoiceMarriage backend tests | 515 of 515 |
+| ChoiceMarriage backend tests | 524 of 524 |
 | Production builds of the admin panel and the member website | Both succeed; neither contains the address of the integration API or a key |
 | `central-sharing.component.spec.ts` | 3 of 3 |
-| Admin page and registration form in a browser, desktop and phone width | Shown correctly |
+| All eleven approval pages in a browser | Work; nothing about the synchronization is shown |
 
-The end-to-end test covers registration, approval, updates by member and admin, photos, document status, raw documents and password hashes when switched on, consent, activation, deletion, duplicates, a conflict with retry, a wrong key, access to another website's member, and ChoiceMarriage being switched off for a while.
+The end-to-end test covers registration, approval, updates by member and admin, photos, document status, raw documents and password hashes when switched on, change and delete requests, success stories, consent, activation, deletion, duplicates, a conflict with retry, a wrong key, access to another website's member, and ChoiceMarriage being switched off for a while.
 
 **Not tested:** cPanel and Passenger, real SSL, a real MySQL 8 server, large numbers of members, and the sharing page in a signed-in browser session (its form was tested as a component).
 

@@ -12,6 +12,7 @@ const { send } = require('../utils/response');
 const { rawObj } = require('../helpers/input');
 const { isAdmin } = require('../middleware/jwtAuth');
 const svc = require('../services/successStoryService');
+const centralOutbox = require('../services/centralSync/outbox');
 
 const FIELDS = ['life_after_marriage', 'login_name', 'marriage_date', 'our_wedding_day', 'partner_name', 'ring_exchange_date', 'the_proposal', 'how_we_met'];
 
@@ -23,21 +24,32 @@ function greaterThanZero(id) {
   return String(id) > '0';
 }
 
-async function insertStory(values, extra = {}) {
+const changed = (tx, req, storyId, userId) =>
+  centralOutbox.record(tx, { type: 'SUCCESS_STORY_CHANGED', userId: String(userId || '').trim(), sourceTable: svc.TABLE, sourceId: storyId, req });
+
+function insertStory(req, values, extra = {}) {
   const row = { ...values, ...extra };
   const cols = Object.keys(row);
-  const r = await db.query(
-    `INSERT INTO success_story_by_user (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
-    cols.map((c) => row[c])
-  );
-  return r.affectedRows > 0;
+  return db.transaction(async (tx) => {
+    const r = await tx.query(
+      `INSERT INTO success_story_by_user (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+      cols.map((c) => row[c])
+    );
+    if (r.affectedRows > 0) await changed(tx, req, r.insertId, row.login_id);
+    return r.affectedRows > 0;
+  });
 }
 
-async function updateStory(id, values, extra) {
+function updateStory(req, id, values, extra) {
   const row = { ...values, ...extra };
   const cols = Object.keys(row);
-  const r = await db.query(`UPDATE success_story_by_user SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, [...cols.map((c) => row[c]), id]);
-  return r.changedRows > 0;
+  return db.transaction(async (tx) => {
+    const r = await tx.query(`UPDATE success_story_by_user SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, [...cols.map((c) => row[c]), id]);
+    if (!(r.changedRows > 0)) return false;
+    const s = await tx.query('SELECT id, login_id FROM success_story_by_user WHERE id = ?', [id]);
+    if (s.length) await changed(tx, req, s[0].id, s[0].login_id);
+    return true;
+  });
 }
 
 /** Profile id of the signed-in member (the token holds the profile id, e-mail or phone). */
@@ -96,7 +108,7 @@ async function submitStory(req, res, data, get) {
   }
   const saved = await svc.savePhoto(get('wedding_photo'));
   if (saved.error) return send(res, { success: false, message: saved.error });
-  const ok = await insertStory(values, { ...extra, wedding_photo: saved.file });
+  const ok = await insertStory(req, values, { ...extra, wedding_photo: saved.file });
   return send(res, ok ? { success: true, message: 'Data inserted successfully' } : { success: false, message: 'Data not inserted successfully' });
 }
 
@@ -124,12 +136,12 @@ async function successStory(req, res) {
   const photo = get('wedding_photo');
   const hasExistingFile = typeof photo === 'string' && photo.includes('.') && !photo.startsWith('data:');
   if (hasExistingFile) {
-    const ok = await updateStory(id, values, { status: 1 });
+    const ok = await updateStory(req, id, values, { status: 1 });
     return send(res, ok ? { success: true, message: 'Data Updated successfully' } : { success: false, message: 'Data not inserted successfully' });
   }
   const saved = await svc.savePhoto(photo);
   if (saved.error) return send(res, { success: false, message: saved.error });
-  const ok = await updateStory(id, values, { wedding_photo: saved.file, status: 1 });
+  const ok = await updateStory(req, id, values, { wedding_photo: saved.file, status: 1 });
   return send(res, ok ? { success: true, message: 'Data inserted successfully' } : { success: false, message: 'Data not inserted successfully' });
 }
 

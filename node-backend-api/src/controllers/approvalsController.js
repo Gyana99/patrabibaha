@@ -307,12 +307,14 @@ async function reject(req, res) {
     const reviewParams = f.review ? [reason, by] : [];
     if (kind.group === 'photo') {
       await tx.query(`UPDATE ${kind.table} SET status = 'reject', user_profile_images_for_approval = 0${review} WHERE id = ?`, [...reviewParams, id]);
+      await centralOutbox.record(tx, { type: 'PHOTO_REJECTED', userId: r.user_id, sourceTable: kind.table, sourceId: id, req });
     } else if (kind.group === 'doc') {
       await tx.query(`UPDATE ${kind.table} SET status = 0${review} WHERE id = ?`, [...reviewParams, id]);
       await centralOutbox.record(tx, { type: DOCUMENTS[kind.table].rejected, userId: r.user_id, sourceTable: kind.table, sourceId: id, req });
     } else {
       // closed without applying the value: the member's current value stays as it is
       await tx.query(`UPDATE ${kind.table} SET change_states = 1${review} WHERE id = ?`, [...reviewParams, id]);
+      await centralOutbox.record(tx, { type: 'CHANGE_REQUEST_REJECTED', userId: r.user_id, sourceTable: kind.table, sourceId: id, req });
     }
     return { userId: r.user_id };
   });

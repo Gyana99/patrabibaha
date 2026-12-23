@@ -180,7 +180,6 @@ async function sharing(req, res) {
   const m = await members.get(db, id);
   return ok(res, {
     available: true, documentsAvailable: config.centralSync.sendDocuments, profile: Boolean(m && Number(m.consent_profile)), documents: Boolean(m && Number(m.consent_documents)),
-    centralId: m && Number(m.consent_profile) ? m.central_member_id : null, changedAt: utc(m && m.consent_at),
   });
 }
 

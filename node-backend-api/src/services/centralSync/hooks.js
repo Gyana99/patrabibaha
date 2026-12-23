@@ -13,7 +13,7 @@ const qb = require('../../helpers/queryBuilder');
 const logger = require('../../utils/logger');
 const outbox = require('./outbox');
 const { PROFILE_FIELDS, RELIGION_FIELDS, EDUCATION_FIELDS } = require('./events');
-const { SECTIONS, DOCUMENTS } = require('./shared');
+const { SECTIONS, DOCUMENTS, REQUESTS } = require('./shared');
 
 const SHARED = {
   user_info: { id: 'user_id', fields: PROFILE_FIELDS },
@@ -73,7 +73,8 @@ function userInfoEvents(data, admin) {
  */
 async function tracked(req, o, write) {
   const table = String(o.table).toLowerCase();
-  const owner = table === 'user_info' ? 'user_id' : table === 'user_profile_images' || DOCUMENTS[table] ? 'user_ID' : SECTION_OWNER[table];
+  const request = REQUESTS[table];
+  const owner = request ? request.owner : table === 'user_info' ? 'user_id' : table === 'user_profile_images' || DOCUMENTS[table] ? 'user_ID' : SECTION_OWNER[table];
   if (!owner || !outbox.active() || !outbox.integration()) return write(db);
   const admin = Boolean(req.auth && req.auth.loginFrom === 'ADMIN');
 
@@ -85,11 +86,13 @@ async function tracked(req, o, write) {
       const params = [];
       const w = o.ids ? ` WHERE ${db.escapeId(o.idColumn)} IN (${o.ids.map(() => '?').join(', ')})` : qb.buildWhereClause(o.where, [], params);
       if (o.ids) params.push(...o.ids);
-      const extra = table === 'user_profile_images' || DOCUMENTS[table] ? ', id, status' : '';
+      const extra = request ? `, ${request.key} AS id` : table === 'user_profile_images' || DOCUMENTS[table] ? ', id, status' : '';
       if (w) rows = await tx.query(`SELECT ${db.escapeId(owner)} AS owner${extra} FROM ${db.escapeId(table)}${w} LIMIT ${MEMBER_LIMIT} FOR UPDATE`, params);
     }
     const result = await write(tx);
     if (!(result && (result.changedRows || (result.changedRows === undefined || o.remove || o.row ? result.affectedRows : 0)))) return result;
+
+    if (o.row && rows[0]) rows[0].id = result.insertId;
 
     const seen = new Set();
     const add = async (type, userId, sourceTable, sourceId) => {
@@ -100,7 +103,10 @@ async function tracked(req, o, write) {
     };
     /* eslint-disable no-await-in-loop */
     for (const r of rows) {
-      if (table === 'user_info') {
+      if (request) {
+        const type = o.remove ? request.removed : request.event;
+        if (type) await add(type, r.owner, table, r.id);
+      } else if (table === 'user_info') {
         if (o.remove) await add('DELETE_REQUEST_ACCEPTED', r.owner, table, r.owner);
         else {
           for (const type of userInfoEvents(o.data || {}, admin)) await add(type, r.owner, table, r.owner);
@@ -110,10 +116,15 @@ async function tracked(req, o, write) {
           }
         }
       } else if (table === 'user_profile_images') {
-        const gone = o.remove || (o.data && 'status' in o.data && o.data.status !== 'approved');
-        if (gone && r.status === 'approved') await add('PHOTO_REMOVED', r.owner, table, r.id);
-        else if (!gone && o.data && o.data.status === 'approved') await add('PHOTO_APPROVED', r.owner, table, r.id);
-      } else if (DOCUMENTS[table]) {
+        if (o.row) await add('PHOTO_UPLOADED', r.owner, table, r.id);
+        else if (o.remove) await add('PHOTO_REMOVED', r.owner, table, r.id);
+        else if (o.data && 'status' in o.data) {
+          // waiting again: ChoiceMarriage must not keep showing it
+          const type = { approved: 'PHOTO_APPROVED', reject: 'PHOTO_REJECTED' }[o.data.status] || (r.status === 'approved' ? 'PHOTO_REMOVED' : 'PHOTO_UPLOADED');
+          await add(type, r.owner, table, r.id);
+        }
+      } else if (DOCUMENTS[table] && (o.row || (o.data && 'ID_image' in o.data))) await add(DOCUMENTS[table].uploaded, r.owner, table, r.id);
+      else if (DOCUMENTS[table]) {
         const now = !o.remove && (!o.data || !('status' in o.data) ? isOn(r.status) : isOn(o.data.status));
         if (now !== isOn(r.status)) await add(DOCUMENTS[table][now ? 'approved' : 'rejected'], r.owner, table, r.id);
       } else if (!o.remove) await add(admin ? 'ACCOUNT_INFORMATION_UPDATED' : 'PROFILE_UPDATED', r.owner, 'user_info', r.owner);

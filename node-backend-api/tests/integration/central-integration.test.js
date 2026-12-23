@@ -52,6 +52,7 @@ let central; // database handle, for checks only
 let child;
 let base;
 let prefixAdded = false;
+let countryAdded = false;
 let phones = 0;
 const phone = () => `7${String(Date.now()).slice(-6)}${String((phones += 1)).padStart(3, '0')}`;
 const image = (r) => sharp({ create: { width: 60, height: 80, channels: 3, background: { r, g: 90, b: 40 } } }).jpeg().toBuffer();
@@ -137,7 +138,8 @@ const stopCentral = () => new Promise((resolve) => {
 
 const PER_MEMBER = [['auth_user', 'auth_ID'], ...['user_info', 'user_horoscope', 'user_plan_deatils', 'plan_details', 'edited_plan_details'].map((t) => [t, 'user_id']),
   ...['user_religion', 'user_locations', 'user_family', 'user_physical_details', 'user_about', 'user_diet_hobbies', 'user_education_occupations', 'user_partnerpreference',
-    'user_profile_images', 'use_id_upload', 'use_payment_slip_upload', 'use_horoscope_upload'].map((t) => [t, 'user_ID'])];
+    'user_profile_images', 'use_id_upload', 'use_payment_slip_upload', 'use_horoscope_upload'].map((t) => [t, 'user_ID']),
+  ...['user_delete_request', 'email_id_update', 'mobile_no_update', 'whatsapp_no_update', 'gender_update'].map((t) => [t, 'user_id']), ['success_story_by_user', 'login_id']];
 
 suite('this website and ChoiceMarriage', () => {
   beforeAll(async () => {
@@ -157,6 +159,10 @@ suite('this website and ChoiceMarriage', () => {
       await db.query("INSERT INTO prefix_id (prefix_id_name) VALUES ('CT')");
       prefixAdded = true;
     }
+    if (!(await db.query("SELECT 1 FROM country WHERE phonecode IN ('91', '+91') LIMIT 1")).length) {
+      await db.query("INSERT INTO country (name, phonecode) VALUES ('CT India', '91')");
+      countryAdded = true;
+    }
     outbox.resetCache();
     Object.assign(config.centralSync, { enabled: true, protocol: 'integration', receiverEnabled: false, apiBaseUrl: base, timeoutMs: 15000, maxRetries: 3, sendDocuments: true, sendPasswords: true });
     useSite('a');
@@ -170,12 +176,10 @@ suite('this website and ChoiceMarriage', () => {
     for (const id of ids) for (const [t, c] of PER_MEMBER) await central.query(`DELETE FROM ${t} WHERE ${c} = ?`, [id]);
     for (const t of ['sync_member_state', 'sync_inbox', 'sync_record_map', 'sync_member_map', 'sync_site']) await central.query(`DELETE FROM ${t} WHERE site_id IN (?, ?)`, [SITE.a, SITE.b]);
     await central.query('DELETE FROM admin_activity_log WHERE admin_user_id LIKE ?', [`${tag}%`]);
-    for (const id of members) {
-      for (const [t, c] of PER_MEMBER) await db.query(`DELETE FROM ${t} WHERE ${c} = ?`, [id]);
-      await db.query('DELETE FROM user_delete_request WHERE user_id = ?', [id]);
-    }
+    for (const id of members) for (const [t, c] of PER_MEMBER) await db.query(`DELETE FROM ${t} WHERE ${c} = ?`, [id]);
     for (const t of ['central_sync_log', 'central_sync_outbox', 'central_sync_member']) await db.query(`DELETE FROM ${t} WHERE site_id IN (?, ?)`, [SITE.a, SITE.b]);
     await db.query('DELETE FROM admin_activity_log WHERE admin_user_id LIKE ?', [`${tag}%`]);
+    if (countryAdded) await db.query("DELETE FROM country WHERE name = 'CT India'");
     if (prefixAdded) await db.query("DELETE FROM prefix_id WHERE prefix_id_name = 'CT'");
     await central.close();
     await db.close();
@@ -253,13 +257,14 @@ suite('this website and ChoiceMarriage', () => {
     expect(await row(central, 'SELECT auth_email, auth_phone_no FROM auth_user WHERE auth_ID = ?', [c.user_id])).toEqual({ auth_email: `new.${m.email}`, auth_phone_no: number });
   });
 
-  test('photos: only approved ones, the original without watermark, replaced and removed', async () => {
+  test('photos: waiting ones are not public there, the original without watermark, rejected and removed', async () => {
     const m = await approved('Photo');
     const p1 = await photo(m.id, 200);
     await flush();
     const c = await there(m.id);
     const shared = () => central.query("SELECT * FROM user_profile_images WHERE user_ID = ? AND status = 'approved'", [c.user_id]);
-    expect(await central.query('SELECT * FROM user_profile_images WHERE user_ID = ?', [c.user_id])).toEqual([]);
+    const all = () => central.query('SELECT status, review_note FROM user_profile_images WHERE user_ID = ? ORDER BY id', [c.user_id]);
+    expect(await all()).toEqual([{ status: 'pending', review_note: null }]);
     expect(await call('/admin/reviewPhoto', { photoId: p1.id, action: 'approve' })).toMatchObject({ success: true });
     await flush();
     expect(await shared()).toHaveLength(1);
@@ -272,6 +277,15 @@ suite('this website and ChoiceMarriage', () => {
     expect(await call('/admin/reviewPhoto', { photoId: p2.id, action: 'reject' })).toMatchObject({ success: true });
     await flush();
     expect(await shared()).toEqual([]);
+    expect(await all()).toEqual([{ status: 'reject', review_note: expect.any(String) }]);
+    // rejected in the approval list, with a reason; then deleted by the admin
+    const p3 = await photo(m.id, 120);
+    expect(await call('/admin/approvals/reject', { kind: 'photo', id: p3.id, reason: 'The face is not visible' })).toMatchObject({ success: true });
+    await flush();
+    expect((await all())[1]).toEqual({ status: 'reject', review_note: 'The face is not visible' });
+    expect(await call('/admin/reviewPhoto', { photoId: p3.id, action: 'delete' })).toMatchObject({ success: true });
+    await flush();
+    expect(await all()).toHaveLength(1);
     expect((await events(m.id)).map((e) => e.status)).toEqual((await events(m.id)).map(() => 'sent'));
   });
 
@@ -282,7 +296,7 @@ suite('this website and ChoiceMarriage', () => {
     for (const [url, table, kind, r] of kinds) {
       const d = await document(url, table, m.id, r);
       await flush();
-      expect(await central.query(`SELECT * FROM ${table} WHERE user_ID = ?`, [c.user_id])).toEqual([]);
+      expect(await central.query(`SELECT CAST(status AS UNSIGNED) AS s, ID_image FROM ${table} WHERE user_ID = ?`, [c.user_id])).toEqual([{ s: 0, ID_image: null }]);
       expect(await call('/admin/reviewDocument', { kind, docId: d.id, action: 'approve' })).toMatchObject({ success: true });
       await flush();
       expect(await row(central, `SELECT CAST(status AS UNSIGNED) AS s FROM ${table} WHERE user_ID = ?`, [c.user_id])).toEqual({ s: 1 });
@@ -297,7 +311,7 @@ suite('this website and ChoiceMarriage', () => {
     await call('/admin/reviewDocument', { kind: 'idProof', docId: d.id, action: 'approve' });
     await flush();
     expect(await last(n.id)).toMatchObject({ event_type: 'ID_PROOF_APPROVED', status: 'sent' }); // the status only
-    expect(await central.query('SELECT * FROM use_id_upload WHERE user_ID = ?', [(await there(n.id)).user_id])).toEqual([]);
+    expect(await central.query('SELECT CAST(status AS UNSIGNED) AS s, ID_image FROM use_id_upload WHERE user_ID = ?', [(await there(n.id)).user_id])).toEqual([{ s: 1, ID_image: null }]);
   });
 
   test('by default neither files nor passwords leave this website: only the verification status', async () => {
@@ -320,7 +334,20 @@ suite('this website and ChoiceMarriage', () => {
       await flush();
       expect((await states())[1]).toBe('rejected');
       expect(await last(m.id)).toMatchObject({ event_type: 'SALARY_SLIP_REJECTED', status: 'sent' });
-      for (const t of ['use_id_upload', 'use_payment_slip_upload', 'use_horoscope_upload']) expect(await central.query(`SELECT 1 FROM ${t} WHERE user_ID = ?`, [c.user_id])).toEqual([]);
+      // the state is in the tables of the usual approval pages there, never a file
+      const rows = {};
+      for (const t of ['use_id_upload', 'use_payment_slip_upload', 'use_horoscope_upload']) rows[t] = await row(central, `SELECT CAST(status AS UNSIGNED) AS s, review_status, review_note, ID_image FROM ${t} WHERE user_ID = ?`, [c.user_id]);
+      expect(rows).toEqual({
+        use_id_upload: { s: 1, review_status: 'approved', review_note: null, ID_image: null },
+        use_payment_slip_upload: { s: 0, review_status: 'rejected', review_note: 'not readable', ID_image: null },
+        use_horoscope_upload: { s: 1, review_status: 'approved', review_note: null, ID_image: null },
+      });
+      const list = await centralCall('admin/approvals', { kind: 'sal', status: 'rejected', search: c.user_id });
+      expect(list.rows).toEqual([expect.objectContaining({ user_id: c.user_id, status: 'rejected', review_note: 'not readable' })]);
+      // a replaced file waits again
+      await document('/paymentSlipUplode', 'use_payment_slip_upload', m.id, 64);
+      await flush();
+      expect((await states())[1]).toBe('pending');
       const n = (await events(m.id)).length;
       await call('/passwordresetbyadmin', { user_id: m.id, pass: 'secret-3' });
       expect(await events(m.id)).toHaveLength(n);
@@ -328,6 +355,91 @@ suite('this website and ChoiceMarriage', () => {
     } finally {
       Object.assign(config.centralSync, { sendDocuments: true, sendPasswords: true });
     }
+  });
+
+  test('account change requests: waiting and rejected ones change nothing there, approved ones do', async () => {
+    const m = await approved('Requests');
+    const me = memberToken(m.id);
+    const c = await there(m.id);
+    const T = { email: ['email_id_update', 'new_email_id', `wanted.${m.email}`, 'user_email'], mobile: ['mobile_no_update', 'new_mobile_no', phone(), 'user_phone_no'], whatsapp: ['whatsapp_no_update', 'new_whatsapp_no', phone(), 'user_whatsapp_no'], gender: ['gender_update', 'new_gender', 'Male', 'user_gender'] };
+    for (const [kind, [table, column, value, target]] of Object.entries(T)) {
+      const ask = async () => {
+        expect(await call('/member/changeRequest', { kind, value, code: '91' }, me)).toMatchObject({ success: true });
+        await flush();
+        return (await row(db, `SELECT id FROM ${table} WHERE user_id = ? ORDER BY id DESC LIMIT 1`, [m.id])).id;
+      };
+      const state = () => central.query(`SELECT ${column} AS v, CAST(change_states AS UNSIGNED) AS s, review_status AS r, review_note AS n FROM ${table} WHERE user_id = ? ORDER BY id`, [c.user_id]);
+      const before = c[target];
+      const first = await ask();
+      expect(await state()).toEqual([{ v: value, s: 0, r: null, n: null }]);
+      expect(await call('/admin/approvals/reject', { kind, id: first, reason: 'Please call us' })).toMatchObject({ success: true });
+      await flush();
+      expect(await state()).toEqual([{ v: value, s: 1, r: 'rejected', n: 'Please call us' }]);
+      expect((await there(m.id))[target]).toBe(before);
+      const second = await ask();
+      expect((await there(m.id))[target]).toBe(before);
+      expect(await call('/admin/reviewChangeRequest', { kind, requestId: second })).toMatchObject({ success: true });
+      await flush();
+      expect((await state())[1]).toEqual({ v: value, s: 1, r: 'approved', n: null });
+      expect((await there(m.id))[target]).toBe(value);
+    }
+    expect((await events(m.id)).filter((e) => e.status !== 'sent')).toEqual([]);
+  });
+
+  test('delete request: submitted, rejected with a reason, asked again and accepted; nothing comes back', async () => {
+    const m = await approved('Leaving');
+    const me = memberToken(m.id);
+    const c = await there(m.id);
+    const ask = async (why) => {
+      expect(await call('/save', { table: 'user_delete_request', data: { user_id: m.id, user_cause: why } }, me)).toMatchObject({ success: true });
+      await flush();
+      return (await row(db, 'SELECT request_id AS id FROM user_delete_request WHERE user_id = ? ORDER BY request_id DESC LIMIT 1', [m.id])).id;
+    };
+    const state = () => central.query('SELECT user_cause AS w, CAST(states AS UNSIGNED) AS s, review_status AS r, review_note AS n FROM user_delete_request WHERE user_id = ? ORDER BY request_id', [c.user_id]);
+    const first = await ask('I need a pause');
+    expect(await state()).toEqual([{ w: 'I need a pause', s: 0, r: null, n: null }]);
+    expect(await call('/admin/deleteRequests/reject', { requestId: first, reason: 'Hide the profile instead' })).toMatchObject({ success: true });
+    await flush();
+    expect(await state()).toEqual([{ w: 'I need a pause', s: 0, r: 'rejected', n: 'Hide the profile instead' }]);
+    expect(await there(m.id)).toMatchObject({ user_status: 'Approved', st: 1 });
+    const second = await ask('I am married');
+    expect(await call('/admin/deleteRequests/approve', { requestId: second })).toMatchObject({ success: true });
+    await flush();
+    expect((await state())[1]).toMatchObject({ w: 'I am married', s: 1, r: 'approved' });
+    expect(await there(m.id)).toMatchObject({ user_status: 'Deleted', st: 0 });
+    // every older event again
+    await db.query("UPDATE central_sync_outbox SET status = 'pending', next_attempt_at = CURRENT_TIMESTAMP WHERE user_id = ?", [m.id]);
+    await flush();
+    expect(await there(m.id)).toMatchObject({ user_status: 'Deleted', st: 0 });
+  });
+
+  test('success stories: submitted, rejected, approved, edited, hidden and deleted', async () => {
+    const m = await approved('Story');
+    const c = await there(m.id);
+    const state = () => row(central, 'SELECT id, login_name, partner_name, how_we_met AS t, wedding_photo AS f, CAST(status AS UNSIGNED) AS s, review_status AS r, review_note AS n FROM success_story_by_user WHERE login_id = ?', [c.user_id]);
+    const story = { login_id: m.id, login_name: 'Asha', partner_name: 'Ravi', marriage_date: '2026-11-20', how_we_met: 'We met here.' };
+    const saved_ = await call('/admin/successStories/save', { ...story, wedding_photo: await dataUri(140) });
+    expect(saved_).toMatchObject({ success: true });
+    await flush();
+    const id = (await row(db, 'SELECT id FROM success_story_by_user WHERE login_id = ?', [m.id])).id;
+    expect(await state()).toMatchObject({ login_name: 'Asha', partner_name: 'Ravi', t: 'We met here.', s: 0, r: null });
+    const review = async (action, extra = {}) => {
+      expect(await call('/admin/successStories/review', { storyId: id, action, ...extra })).toMatchObject({ success: true });
+      await flush();
+      return state();
+    };
+    expect(await review('reject', { reason: 'The photo is missing' })).toMatchObject({ s: 0, r: 'rejected', n: 'The photo is missing' });
+    expect(await review('approve')).toMatchObject({ s: 1, r: 'approved', n: null });
+    expect(await review('unpublish')).toMatchObject({ s: 0 });
+    expect(await review('publish')).toMatchObject({ s: 1 });
+    expect(await call('/admin/successStories/save', { ...story, id, how_we_met: 'We met on this website.' })).toMatchObject({ success: true });
+    await flush();
+    expect(await state()).toMatchObject({ t: 'We met on this website.' });
+    expect(await central.query('SELECT id FROM success_story_by_user WHERE login_id = ?', [c.user_id])).toHaveLength(1);
+    expect(await call('/admin/successStories/delete', { storyId: id })).toMatchObject({ success: true });
+    await flush();
+    expect(await state()).toBeUndefined();
+    expect((await events(m.id)).filter((e) => e.status !== 'sent')).toEqual([]);
   });
 
   test('the admin list also shows members who are not synchronized', async () => {

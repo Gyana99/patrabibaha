@@ -78,8 +78,8 @@ async function reviewPhoto(req, res) {
     // approved photo, or approved photo now the profile photo: shared with the central platform
     if (action === 'approve' || action === 'setProfile') {
       await centralOutbox.record(tx, { type: 'PHOTO_APPROVED', userId: photo.user_ID, sourceTable: 'user_profile_images', sourceId: photoId, req });
-    } else if (status === 'approved') { // it was shared: rejected or deleted here, so removed there
-      await centralOutbox.record(tx, { type: 'PHOTO_REMOVED', userId: photo.user_ID, sourceTable: 'user_profile_images', sourceId: photoId, req });
+    } else {
+      await centralOutbox.record(tx, { type: action === 'reject' ? 'PHOTO_REJECTED' : 'PHOTO_REMOVED', userId: photo.user_ID, sourceTable: 'user_profile_images', sourceId: photoId, req });
     }
     return { userId: photo.user_ID };
   });

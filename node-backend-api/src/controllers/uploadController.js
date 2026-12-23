@@ -54,19 +54,19 @@ function documentUpload(folder, table) {
     if (existing.length) {
       await storage.removeFile(folder, existing[0].ID_image);
       // a new file waits for review again (an earlier rejection and its reason no longer apply)
-      const verified = Number(existing[0].status) === 1 || existing[0].status === true || (Buffer.isBuffer(existing[0].status) && existing[0].status[0] === 1);
       const reviewed = await columnsExist(table, ['review_status', 'review_note', 'reviewed_by', 'reviewed_at', 'created_At']);
-      await db.query(
-        `UPDATE ${table} SET ID_image = ?, status = 0${reviewed ? ', review_status = NULL, review_note = NULL, reviewed_by = NULL, reviewed_at = NULL, created_At = NOW()' : ''} WHERE user_ID = ?`,
-        [fileName, id]
-      );
-      // the verified file is gone: ChoiceMarriage must not keep showing the old one as verified
-      if (verified) {
-        const event = DOCUMENTS[table].rejected;
-        await centralOutbox.record(db, { type: event, userId: str(id), sourceTable: table, sourceId: existing[0].id, snapshot: { reason: 'Replaced by the member; the new file waits for review' }, req });
-      }
+      await db.transaction(async (tx) => {
+        await tx.query(
+          `UPDATE ${table} SET ID_image = ?, status = 0${reviewed ? ', review_status = NULL, review_note = NULL, reviewed_by = NULL, reviewed_at = NULL, created_At = NOW()' : ''} WHERE user_ID = ?`,
+          [fileName, id]
+        );
+        await centralOutbox.record(tx, { type: DOCUMENTS[table].uploaded, userId: str(id), sourceTable: table, sourceId: existing[0].id, req });
+      });
     } else {
-      await db.query(`INSERT INTO ${table} (user_ID, ID_image) VALUES (?, ?)`, [id, fileName]);
+      await db.transaction(async (tx) => {
+        const r = await tx.query(`INSERT INTO ${table} (user_ID, ID_image) VALUES (?, ?)`, [id, fileName]);
+        await centralOutbox.record(tx, { type: DOCUMENTS[table].uploaded, userId: str(id), sourceTable: table, sourceId: r.insertId, req });
+      });
     }
     return send(res, { success: true, message: 'File Uploaded Successfully' });
   };
