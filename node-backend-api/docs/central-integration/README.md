@@ -63,7 +63,7 @@ Nothing is sent without the member's consent. At the registration the member acc
 | Photo approved | Visible, without this website's watermark |
 | Photo rejected | Rejected with the reason, not visible |
 | Photo deleted | Removed |
-| ID proof, salary slip or horoscope uploaded, verified, rejected or replaced | Only the status and the reason of a rejection. Never the file |
+| ID proof, salary slip or horoscope uploaded, verified, rejected or replaced | The status and the reason of a rejection. The file too, once verified, if both sides switched documents on and the member allowed it |
 | E-mail, mobile, WhatsApp or gender change requested or rejected | Shown as a request; the profile there does not change |
 | Success story submitted, edited, approved, rejected, hidden or deleted | The same; only an approved and published story is public |
 | Delete request submitted or rejected | Shown as a request; the profile stays |
@@ -100,6 +100,7 @@ ChoiceMarriage goes online first (`DEPLOYMENT_GUIDE.md` in its repository). Then
    CENTRAL_SYNC_SITE_ID=gopalabibaha
    CENTRAL_API_BASE_URL=https://www.choicemarriage.com/node-api/
    CENTRAL_API_KEY=
+   CENTRAL_SYNC_SEND_DOCUMENTS=true
    CENTRAL_RECEIVER_ENABLED=false
    MEMBER_SYNC_ENABLED=false
    ```
